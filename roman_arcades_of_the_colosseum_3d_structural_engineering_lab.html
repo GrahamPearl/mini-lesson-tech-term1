@@ -1,0 +1,1970 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Roman Arcades of the Colosseum — Interactive 3D Structural Lab</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Cinzel for Roman Architectural Headings -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <!-- Three.js & OrbitControls (r128) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            serif: ['Cinzel', 'serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            travertine: '#e8dcc5',
+            romanGold: '#d4af37',
+            slateGlass: 'rgba(15, 23, 42, 0.84)',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #0b1120;
+      color: #f1f5f9;
+      font-family: 'Inter', sans-serif;
+    }
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+    }
+    /* Custom subtle scrollbars for drawers */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.4);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(212, 175, 55, 0.4);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(212, 175, 55, 0.7);
+    }
+    /* Custom Range Sliders */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: rgba(51, 65, 85, 0.8);
+      height: 6px;
+      border-radius: 9999px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #d4af37;
+      cursor: pointer;
+      border: 2px solid #0f172a;
+      box-shadow: 0 0 8px rgba(212, 175, 55, 0.6);
+      transition: transform 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+    }
+    .glass-panel {
+      background: rgba(13, 20, 36, 0.82);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(232, 220, 197, 0.14);
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.55);
+    }
+    .badge-pulse {
+      animation: pulseGlow 2s infinite;
+    }
+    @keyframes pulseGlow {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.55; }
+    }
+  </style>
+</head>
+<body>
+  <!-- 3D Viewport Container -->
+  <div id="canvas-container"></div>
+
+  <!-- Top Header & Camera Presets Bar -->
+  <header class="fixed top-3 left-3 right-3 z-20 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+    <!-- Brand / Title Card -->
+    <div class="glass-panel rounded-2xl px-4 py-2.5 flex items-center gap-3 pointer-events-auto">
+      <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-500/20 to-yellow-600/10 border border-amber-400/40 flex items-center justify-center text-amber-300 shrink-0">
+        <!-- Roman Arch SVG Icon -->
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M3 21h18M5 21V11a7 7 0 0 1 14 0v10M9 21v-8a3 3 0 0 1 6 0v8" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div>
+        <div class="flex items-center gap-2">
+          <h1 class="font-serif text-sm sm:text-base font-bold tracking-wider text-travertine uppercase">Amphitheatrum Flavium</h1>
+          <span class="hidden md:inline-block text-[10px] font-mono uppercase px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-400/30">70–80 AD • Opus Quadratum</span>
+        </div>
+        <p class="text-[11px] text-slate-400">Roman Arcade Structural Mechanics &amp; Dynamic Force Simulator</p>
+      </div>
+    </div>
+
+    <!-- Camera View Presets & Knowledge Hub Toggle -->
+    <div class="flex flex-wrap items-center gap-1.5 pointer-events-auto">
+      <div class="glass-panel rounded-2xl p-1 flex items-center gap-1 overflow-x-auto max-w-[95vw]">
+        <button onclick="setCameraPreset('full')" id="cam-full" class="cam-btn px-2.5 py-1.5 rounded-xl text-xs font-medium bg-amber-500/25 text-amber-200 border border-amber-400/40 transition whitespace-nowrap">
+          Full Arcade
+        </button>
+        <button onclick="setCameraPreset('keystone')" id="cam-keystone" class="cam-btn px-2.5 py-1.5 rounded-xl text-xs font-medium text-slate-300 hover:bg-slate-800/80 transition whitespace-nowrap">
+          Zoom: Keystone &amp; Voussoirs
+        </button>
+        <button onclick="setCameraPreset('pier')" id="cam-pier" class="cam-btn px-2.5 py-1.5 rounded-xl text-xs font-medium text-slate-300 hover:bg-slate-800/80 transition whitespace-nowrap">
+          Pier &amp; Impost
+        </button>
+        <button onclick="setCameraPreset('thrust')" id="cam-thrust" class="cam-btn px-2.5 py-1.5 rounded-xl text-xs font-medium text-slate-300 hover:bg-slate-800/80 transition whitespace-nowrap">
+          Thrust Line &amp; Scale
+        </button>
+      </div>
+
+      <button onclick="toggleKnowledgeModal()" class="glass-panel hover:border-amber-400/50 rounded-2xl px-3.5 py-2 text-xs font-semibold text-amber-300 flex items-center gap-2 transition shadow-lg">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
+        </svg>
+        <span>History, Videos &amp; Modern Arches</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Left Panel: Structural Force & Seismic Physics Controls -->
+  <aside id="controls-panel" class="fixed top-20 left-3 z-20 w-80 max-w-[calc(100vw-1.5rem)] max-h-[calc(100vh-11rem)] flex flex-col glass-panel rounded-2xl transition-all duration-300">
+    <!-- Panel Header -->
+    <div class="px-4 py-3 border-b border-slate-700/60 flex items-center justify-between">
+      <div class="flex items-center gap-2">
+        <span class="w-2 h-2 rounded-full bg-emerald-400 badge-pulse" id="status-dot"></span>
+        <h2 class="text-xs font-semibold uppercase tracking-wider text-travertine">Force &amp; Load Controls</h2>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <span id="stability-badge" class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">STABLE (FOS 3.4)</span>
+        <button onclick="toggleLeftPanel()" class="p-1 text-slate-400 hover:text-white rounded-lg" title="Collapse/Expand">
+          <svg id="left-chevron" class="w-4 h-4 transition-transform" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Scrollable Controls Body -->
+    <div id="controls-body" class="p-4 space-y-4 overflow-y-auto text-xs">
+      <!-- Live Telemetry Readout -->
+      <div class="grid grid-cols-3 gap-2 p-2.5 rounded-xl bg-slate-900/80 border border-slate-800">
+        <div>
+          <div class="text-[10px] text-slate-400">Crown Thrust</div>
+          <div id="stat-thrust" class="font-mono text-sm font-semibold text-cyan-300">1,420 kN</div>
+        </div>
+        <div>
+          <div class="text-[10px] text-slate-400">Eccentricity</div>
+          <div id="stat-ecc" class="font-mono text-sm font-semibold text-emerald-300">8.2%</div>
+        </div>
+        <div>
+          <div class="text-[10px] text-slate-400">Wind Drag</div>
+          <div id="stat-wind" class="font-mono text-sm font-semibold text-amber-300">34 kN</div>
+        </div>
+      </div>
+
+      <!-- 1. Vertical Dead/Live Load (Upper Tiers Mass) -->
+      <div class="space-y-1.5">
+        <div class="flex justify-between items-center">
+          <label class="font-medium text-slate-200 flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+            Attic &amp; Upper Tiers Load
+          </label>
+          <span id="val-deadload" class="font-mono text-amber-300 font-semibold">100%</span>
+        </div>
+        <input type="range" id="slider-deadload" min="10" max="200" value="100" class="w-full" />
+        <p class="text-[10px] text-slate-400 leading-tight">Higher vertical masonry mass steepens the thrust vector, anchoring the arch ring against outward lateral spread.</p>
+      </div>
+
+      <!-- 2. Directional Point Force Intensity & Angle -->
+      <div class="pt-2 border-t border-slate-800/80 space-y-2.5">
+        <div class="flex justify-between items-center">
+          <label class="font-medium text-slate-200 flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-rose-400"></span>
+            Applied Point Load Intensity
+          </label>
+          <span id="val-pointforce" class="font-mono text-rose-300 font-semibold">250 kN</span>
+        </div>
+        <input type="range" id="slider-pointforce" min="0" max="1500" step="25" value="250" class="w-full" />
+
+        <div class="flex justify-between items-center">
+          <label class="font-medium text-slate-300">Force Incidence Angle</label>
+          <span id="val-pointangle" class="font-mono text-rose-300 font-semibold">0° (Vertical)</span>
+        </div>
+        <input type="range" id="slider-pointangle" min="-60" max="60" step="1" value="0" class="w-full" />
+      </div>
+
+      <!-- 3. Wind Speed & Wind Angle -->
+      <div class="pt-2 border-t border-slate-800/80 space-y-2.5">
+        <div class="flex justify-between items-center">
+          <label class="font-medium text-slate-200 flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-sky-400"></span>
+            Wind Velocity
+          </label>
+          <span id="val-windspeed" class="font-mono text-sky-300 font-semibold">45 km/h</span>
+        </div>
+        <input type="range" id="slider-windspeed" min="0" max="160" step="5" value="45" class="w-full" />
+
+        <div class="flex justify-between items-center">
+          <label class="font-medium text-slate-300">Wind Direction Angle</label>
+          <span id="val-windangle" class="font-mono text-sky-300 font-semibold">25°</span>
+        </div>
+        <input type="range" id="slider-windangle" min="0" max="360" step="5" value="25" class="w-full" />
+        <p class="text-[10px] text-slate-400 leading-tight">Open arcades bleed air pressure through the bays, cutting aerodynamic drag by ~62% compared to a solid wall.</p>
+      </div>
+
+      <!-- 4. Earthquake / Seismic Simulator -->
+      <div class="pt-2 border-t border-slate-800/80 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <label class="font-semibold text-amber-300 flex items-center gap-1.5">
+            <svg class="w-3.5 h-3.5 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+            </svg>
+            Seismic Event Simulator
+          </label>
+          <button id="btn-quake-toggle" onclick="toggleEarthquake()" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-800 text-slate-300 border border-slate-600 hover:border-amber-400 transition">
+            OFF
+          </button>
+        </div>
+
+        <div class="flex justify-between items-center">
+          <label class="text-slate-300">Magnitude (Richter Mw)</label>
+          <span id="val-quake-mag" class="font-mono text-amber-300 font-semibold">6.2 Mw</span>
+        </div>
+        <input type="range" id="slider-quake-mag" min="4.0" max="8.2" step="0.1" value="6.2" class="w-full" />
+
+        <div class="flex items-center justify-between gap-2 pt-1">
+          <button onclick="triggerHistoricalQuake(1349)" class="flex-1 py-1.5 px-2 rounded-lg bg-rose-950/60 hover:bg-rose-900/70 border border-rose-500/30 text-[10px] text-rose-200 font-medium transition">
+            1349 AD Quake (7.0 Mw)
+          </button>
+          <button onclick="resetStructure()" class="py-1.5 px-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-[10px] text-slate-200 font-medium transition">
+            Reset Masonry
+          </button>
+        </div>
+      </div>
+
+      <!-- Visual Layer Toggles -->
+      <div class="pt-2 border-t border-slate-800/80">
+        <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-2">Visualization Layers</div>
+        <div class="grid grid-cols-2 gap-1.5 text-[11px]">
+          <label class="flex items-center gap-2 p-1.5 rounded-lg bg-slate-900/60 border border-slate-800 cursor-pointer hover:border-slate-700">
+            <input type="checkbox" id="chk-thrust" checked class="accent-amber-400 rounded" />
+            <span>Thrust Line</span>
+          </label>
+          <label class="flex items-center gap-2 p-1.5 rounded-lg bg-slate-900/60 border border-slate-800 cursor-pointer hover:border-slate-700">
+            <input type="checkbox" id="chk-vectors" checked class="accent-amber-400 rounded" />
+            <span>Force Vectors</span>
+          </label>
+          <label class="flex items-center gap-2 p-1.5 rounded-lg bg-slate-900/60 border border-slate-800 cursor-pointer hover:border-slate-700">
+            <input type="checkbox" id="chk-wind" checked class="accent-amber-400 rounded" />
+            <span>Wind Flow</span>
+          </label>
+          <label class="flex items-center gap-2 p-1.5 rounded-lg bg-slate-900/60 border border-slate-800 cursor-pointer hover:border-slate-700">
+            <input type="checkbox" id="chk-people" checked class="accent-amber-400 rounded" />
+            <span>Scale People</span>
+          </label>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Right Floating Card: Selected Structural Component Inspector -->
+  <aside id="inspector-card" class="fixed top-20 right-3 z-20 w-80 max-w-[calc(100vw-1.5rem)] glass-panel rounded-2xl p-4 transition-all duration-300">
+    <div class="flex items-start justify-between gap-2 pb-2.5 border-b border-slate-700/60">
+      <div>
+        <span id="comp-category" class="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30">Arch Anatomy</span>
+        <h3 id="comp-title" class="font-serif text-base font-bold text-travertine mt-1.5">Keystone (Cuneus)</h3>
+      </div>
+      <span id="comp-latin" class="text-[11px] italic text-slate-400 font-serif">Click any stone</span>
+    </div>
+
+    <p id="comp-desc" class="text-xs text-slate-300 leading-relaxed mt-2.5">
+      The central wedge-shaped stone at the apex of the semicircular Roman arch. It locks all adjacent voussoirs into pure compression, converting downward gravity loads into lateral thrust channeled down into the piers.
+    </p>
+
+    <div class="mt-3 p-2.5 rounded-xl bg-slate-900/80 border border-slate-800 space-y-1.5 text-[11px]">
+      <div class="flex justify-between">
+        <span class="text-slate-400">Primary Stress State:</span>
+        <span id="comp-stress" class="font-mono text-cyan-300 font-medium">Pure Compression</span>
+      </div>
+      <div class="flex justify-between">
+        <span class="text-slate-400">Roman Material:</span>
+        <span id="comp-material" class="text-travertine font-medium">Lapis Tiburtinus (Travertine)</span>
+      </div>
+      <div class="flex justify-between">
+        <span class="text-slate-400">Joinery Technique:</span>
+        <span id="comp-joinery" class="text-slate-200">Dry-fitted + Iron Dowels</span>
+      </div>
+    </div>
+
+    <!-- Quick Component Selector Pills -->
+    <div class="mt-3 pt-2.5 border-t border-slate-800/80">
+      <div class="text-[10px] text-slate-400 mb-1.5">Inspect Key Components:</div>
+      <div class="flex flex-wrap gap-1">
+        <button onclick="selectComponentByKey('keystone')" class="px-2 py-1 rounded-md bg-slate-800/90 hover:bg-amber-500/25 hover:text-amber-200 text-[10px] text-slate-300 border border-slate-700 transition">Keystone</button>
+        <button onclick="selectComponentByKey('voussoir')" class="px-2 py-1 rounded-md bg-slate-800/90 hover:bg-amber-500/25 hover:text-amber-200 text-[10px] text-slate-300 border border-slate-700 transition">Voussoirs</button>
+        <button onclick="selectComponentByKey('springer')" class="px-2 py-1 rounded-md bg-slate-800/90 hover:bg-amber-500/25 hover:text-amber-200 text-[10px] text-slate-300 border border-slate-700 transition">Springer</button>
+        <button onclick="selectComponentByKey('impost')" class="px-2 py-1 rounded-md bg-slate-800/90 hover:bg-amber-500/25 hover:text-amber-200 text-[10px] text-slate-300 border border-slate-700 transition">Impost</button>
+        <button onclick="selectComponentByKey('pier')" class="px-2 py-1 rounded-md bg-slate-800/90 hover:bg-amber-500/25 hover:text-amber-200 text-[10px] text-slate-300 border border-slate-700 transition">Pier</button>
+        <button onclick="selectComponentByKey('spandrel')" class="px-2 py-1 rounded-md bg-slate-800/90 hover:bg-amber-500/25 hover:text-amber-200 text-[10px] text-slate-300 border border-slate-700 transition">Spandrel</button>
+        <button onclick="selectComponentByKey('column')" class="px-2 py-1 rounded-md bg-slate-800/90 hover:bg-amber-500/25 hover:text-amber-200 text-[10px] text-slate-300 border border-slate-700 transition">Engaged Column</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Bottom Timeline & Animation Playback Bar -->
+  <footer class="fixed bottom-3 left-1/2 -translate-x-1/2 z-20 w-[95vw] max-w-2xl glass-panel rounded-2xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
+    <!-- Play / Pause / Step Controls -->
+    <div class="flex items-center gap-1.5">
+      <button id="btn-play" onclick="setSimulationPlaying(true)" class="px-3 py-1.5 rounded-xl bg-amber-500 text-slate-950 font-semibold text-xs flex items-center gap-1.5 hover:bg-amber-400 transition shadow">
+        <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20"><path d="M6.3 2.841A1.5 1.5 0 004 4.11V15.89a1.5 1.5 0 002.3 1.269l9.344-5.89a1.5 1.5 0 000-2.538L6.3 2.84z"/></svg>
+        <span>Continuous</span>
+      </button>
+      <button id="btn-pause" onclick="setSimulationPlaying(false)" class="px-3 py-1.5 rounded-xl bg-slate-800 text-slate-200 font-medium text-xs flex items-center gap-1.5 hover:bg-slate-700 border border-slate-700 transition">
+        <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20"><path d="M5.75 3a.75.75 0 00-.75.75v12.5c0 .414.336.75.75.75h1.5a.75.75 0 00.75-.75V3.75A.75.75 0 007.25 3h-1.5zM12.75 3a.75.75 0 00-.75.75v12.5c0 .414.336.75.75.75h1.5a.75.75 0 00.75-.75V3.75a.75.75 0 00-.75-.75h-1.5z"/></svg>
+        <span>Pause</span>
+      </button>
+      <button onclick="stepSimulationFrame()" class="p-1.5 rounded-xl bg-slate-800 text-slate-300 hover:bg-slate-700 border border-slate-700 transition" title="Step Forward 1 Frame">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 5l7 7-7 7M5 5l7 7-7 7"/></svg>
+      </button>
+    </div>
+
+    <!-- Speed Multiplier Selector -->
+    <div class="flex items-center gap-1 bg-slate-900/90 p-1 rounded-xl border border-slate-800">
+      <span class="text-[10px] text-slate-400 px-1.5 font-mono">SPEED</span>
+      <button onclick="setSimSpeed(0.25)" class="spd-btn px-2 py-1 rounded-lg text-[11px] font-mono text-slate-300 hover:bg-slate-800" data-spd="0.25">0.25x</button>
+      <button onclick="setSimSpeed(0.5)" class="spd-btn px-2 py-1 rounded-lg text-[11px] font-mono text-slate-300 hover:bg-slate-800" data-spd="0.5">0.5x</button>
+      <button onclick="setSimSpeed(1)" class="spd-btn px-2 py-1 rounded-lg text-[11px] font-mono bg-amber-500/25 text-amber-300 border border-amber-400/40" data-spd="1">1.0x</button>
+      <button onclick="setSimSpeed(2)" class="spd-btn px-2 py-1 rounded-lg text-[11px] font-mono text-slate-300 hover:bg-slate-800" data-spd="2">2.0x</button>
+    </div>
+
+    <!-- Scale & Interaction Hint -->
+    <div class="hidden sm:flex items-center gap-2 text-[11px] text-slate-400">
+      <span class="px-2 py-0.5 rounded bg-slate-800/90 font-mono text-[10px] text-travertine">1 Bay = 10.5m H × 6.8m W</span>
+      <span>Scroll to Zoom • Drag to Orbit</span>
+    </div>
+  </footer>
+
+  <!-- Educational Knowledge Hub Modal (History, Videos, Modern Arches) -->
+  <div id="knowledge-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-md p-3 sm:p-6">
+    <div class="glass-panel w-full max-w-5xl max-h-[88vh] rounded-3xl flex flex-col overflow-hidden border border-amber-400/30">
+      <!-- Modal Top Header -->
+      <div class="px-6 py-4 border-b border-slate-800 flex items-center justify-between gap-4 bg-slate-900/60">
+        <div>
+          <h2 class="font-serif text-lg sm:text-xl font-bold text-travertine">Roman Arch Engineering &amp; Modern Legacy</h2>
+          <p class="text-xs text-slate-400">Authoritative historical sources, construction documentaries, and comparative structural landmarks</p>
+        </div>
+        <button onclick="toggleKnowledgeModal()" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <div class="px-6 pt-3 border-b border-slate-800 flex gap-2 overflow-x-auto bg-slate-900/30">
+        <button onclick="switchModalTab('history')" id="tab-history" class="modal-tab px-4 py-2.5 text-xs font-semibold border-b-2 border-amber-400 text-amber-300 whitespace-nowrap">
+          1. Historical Design &amp; Seismic Events
+        </button>
+        <button onclick="switchModalTab('videos')" id="tab-videos" class="modal-tab px-4 py-2.5 text-xs font-semibold border-b-2 border-transparent text-slate-400 hover:text-slate-200 whitespace-nowrap">
+          2. Construction &amp; Engineering Videos
+        </button>
+        <button onclick="switchModalTab('modern')" id="tab-modern" class="modal-tab px-4 py-2.5 text-xs font-semibold border-b-2 border-transparent text-slate-400 hover:text-slate-200 whitespace-nowrap">
+          3. Explorable Modern Arch Landmarks
+        </button>
+      </div>
+
+      <!-- Modal Tab Content Area -->
+      <div class="p-6 overflow-y-auto space-y-6 flex-1">
+        <!-- TAB 1: HISTORICAL DESIGN & TRUSTED SOURCES -->
+        <div id="content-history" class="space-y-6">
+          <div class="grid md:grid-cols-2 gap-4">
+            <div class="p-4 rounded-2xl bg-slate-900/75 border border-slate-800 space-y-2">
+              <span class="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-amber-500/20 text-amber-300">70–80 AD • Flavian Dynasty</span>
+              <h3 class="font-serif text-base font-bold text-travertine">Modular Travertine Arcade System</h3>
+              <p class="text-xs text-slate-300 leading-relaxed">
+                Commissioned by Emperor Vespasian in 70 AD and inaugurated by Titus in 80 AD, the Colosseum's outer facade rises 48.5 meters across three superimposed tiers of 80 semicircular arcades (Doric on ground, Ionic on second, Corinthian on third) crowned by a Corinthian attic wall. Approximately 100,000 cubic meters of Tivoli travertine were dry-laid and locked with 300 tons of iron clamps (<em>empòlia</em>) set in molten lead.
+              </p>
+            </div>
+
+            <div class="p-4 rounded-2xl bg-slate-900/75 border border-slate-800 space-y-2">
+              <span class="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-rose-500/20 text-rose-300">Seismic History • 443, 847 &amp; 1349 AD</span>
+              <h3 class="font-serif text-base font-bold text-travertine">Why the Southern Outer Ring Collapsed</h3>
+              <p class="text-xs text-slate-300 leading-relaxed">
+                The northern facade rests on dense Pleistocene alluvial gravel, whereas the southern side sits atop soft Holocene clay filling an ancient river valley (the <em>Fosso Labicano</em>). During the devastating September 1349 Apennine earthquake (est. 7.0 Mw), seismic wave amplification in the soft southern basin rocked the outer piers beyond their middle-third stability limit, collapsing the southern outer arcade ring.
+              </p>
+            </div>
+          </div>
+
+          <!-- Trusted Academic & Institutional Sources -->
+          <div>
+            <h4 class="text-xs font-semibold uppercase tracking-wider text-amber-300 mb-3">Trusted Historical &amp; Structural Engineering Sources</h4>
+            <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              <a href="https://colosseo.it/en/" target="_blank" rel="noopener noreferrer" class="p-3.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 hover:border-amber-400/50 transition group">
+                <div class="flex items-center justify-between text-[11px] text-amber-300 font-semibold">
+                  <span>Parco Archeologico del Colosseo</span>
+                  <span class="group-hover:translate-x-0.5 transition">↗</span>
+                </div>
+                <p class="text-[11px] text-slate-400 mt-1">Official Italian Ministry of Culture archaeological records, architectural surveys, and restoration reports.</p>
+              </a>
+
+              <a href="https://whc.unesco.org/en/list/91/" target="_blank" rel="noopener noreferrer" class="p-3.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 hover:border-amber-400/50 transition group">
+                <div class="flex items-center justify-between text-[11px] text-amber-300 font-semibold">
+                  <span>UNESCO World Heritage Centre</span>
+                  <span class="group-hover:translate-x-0.5 transition">↗</span>
+                </div>
+                <p class="text-[11px] text-slate-400 mt-1">Historic Centre of Rome inscription documentation detailing Flavian amphitheatre urban and structural typology.</p>
+              </a>
+
+              <a href="https://www.britannica.com/topic/Colosseum" target="_blank" rel="noopener noreferrer" class="p-3.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 hover:border-amber-400/50 transition group">
+                <div class="flex items-center justify-between text-[11px] text-amber-300 font-semibold">
+                  <span>Encyclopædia Britannica</span>
+                  <span class="group-hover:translate-x-0.5 transition">↗</span>
+                </div>
+                <p class="text-[11px] text-slate-400 mt-1">Peer-reviewed architectural chronology, dimensions (189m × 156m), and classical order superposition.</p>
+              </a>
+
+              <a href="https://smarthistory.org/the-colosseum-rome/" target="_blank" rel="noopener noreferrer" class="p-3.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 hover:border-amber-400/50 transition group">
+                <div class="flex items-center justify-between text-[11px] text-amber-300 font-semibold">
+                  <span>Smarthistory (Art &amp; Architecture)</span>
+                  <span class="group-hover:translate-x-0.5 transition">↗</span>
+                </div>
+                <p class="text-[11px] text-slate-400 mt-1">Detailed breakdown of barrel vaults, groin vaults, travertine piers, and crowd flow through the 76 numbered entrances.</p>
+              </a>
+
+              <a href="https://pubs.usgs.gov/publication/70027988" target="_blank" rel="noopener noreferrer" class="p-3.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 hover:border-amber-400/50 transition group">
+                <div class="flex items-center justify-between text-[11px] text-amber-300 font-semibold">
+                  <span>USGS Seismic Site Response Study</span>
+                  <span class="group-hover:translate-x-0.5 transition">↗</span>
+                </div>
+                <p class="text-[11px] text-slate-400 mt-1">Geophysical research explaining why Holocene sediments beneath the southern arcades amplified earthquake damage.</p>
+              </a>
+
+              <a href="https://news.mit.edu/2023/roman-concrete-durability-lime-clasts-0106" target="_blank" rel="noopener noreferrer" class="p-3.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 hover:border-amber-400/50 transition group">
+                <div class="flex items-center justify-between text-[11px] text-amber-300 font-semibold">
+                  <span>MIT Roman Masonry &amp; Concrete Lab</span>
+                  <span class="group-hover:translate-x-0.5 transition">↗</span>
+                </div>
+                <p class="text-[11px] text-slate-400 mt-1">Materials science analysis of Roman <em>opus caementicium</em> radial vaults supporting the travertine arcade ring.</p>
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 2: CONSTRUCTION & ENGINEERING VIDEOS -->
+        <div id="content-videos" class="hidden space-y-4">
+          <p class="text-xs text-slate-300">
+            Explore curated engineering documentaries and structural mechanics lectures illustrating Roman timber centering (<em>centina</em>), stone cutting, and how modern arch engineering evolves from Roman compression principles.
+          </p>
+          <div class="grid md:grid-cols-2 gap-4">
+            <!-- Video Card 1 -->
+            <a href="https://www.youtube.com/results?search_query=How+the+Romans+Built+the+Colosseum+Arches+Engineering" target="_blank" rel="noopener noreferrer" class="p-4 rounded-2xl bg-slate-900/85 hover:bg-slate-800/90 border border-slate-700 hover:border-amber-400/50 transition flex gap-4 group">
+              <div class="w-24 h-20 rounded-xl bg-gradient-to-br from-amber-500/30 to-slate-800 border border-amber-400/30 flex items-center justify-center shrink-0">
+                <div class="w-10 h-10 rounded-full bg-amber-500 text-slate-950 flex items-center justify-center group-hover:scale-110 transition">
+                  <svg class="w-5 h-5 ml-0.5" fill="currentColor" viewBox="0 0 20 20"><path d="M6.3 2.841A1.5 1.5 0 004 4.11V15.89a1.5 1.5 0 002.3 1.269l9.344-5.89a1.5 1.5 0 000-2.538L6.3 2.84z"/></svg>
+                </div>
+              </div>
+              <div class="space-y-1">
+                <span class="text-[10px] font-mono text-amber-300 uppercase">Construction Process • Timber Centering</span>
+                <h4 class="text-sm font-bold text-travertine group-hover:text-amber-200">Building the Roman Arch: Centina Falsework &amp; Voussoirs</h4>
+                <p class="text-[11px] text-slate-400">Demonstrates how Roman builders erected reusable wooden frames (<em>centinae</em>), placed radial travertine voussoirs, and dropped the keystone before striking the frame.</p>
+              </div>
+            </a>
+
+            <!-- Video Card 2 -->
+            <a href="https://www.youtube.com/results?search_query=Engineering+of+the+Colosseum+Arches+and+Vaults+Documentary" target="_blank" rel="noopener noreferrer" class="p-4 rounded-2xl bg-slate-900/85 hover:bg-slate-800/90 border border-slate-700 hover:border-amber-400/50 transition flex gap-4 group">
+              <div class="w-24 h-20 rounded-xl bg-gradient-to-br from-cyan-500/30 to-slate-800 border border-cyan-400/30 flex items-center justify-center shrink-0">
+                <div class="w-10 h-10 rounded-full bg-cyan-400 text-slate-950 flex items-center justify-center group-hover:scale-110 transition">
+                  <svg class="w-5 h-5 ml-0.5" fill="currentColor" viewBox="0 0 20 20"><path d="M6.3 2.841A1.5 1.5 0 004 4.11V15.89a1.5 1.5 0 002.3 1.269l9.344-5.89a1.5 1.5 0 000-2.538L6.3 2.84z"/></svg>
+                </div>
+              </div>
+              <div class="space-y-1">
+                <span class="text-[10px] font-mono text-cyan-300 uppercase">Structural Mechanics • Colosseum</span>
+                <h4 class="text-sm font-bold text-travertine group-hover:text-cyan-200">Colosseum Structural Anatomy: Pier Loads &amp; Radial Vaults</h4>
+                <p class="text-[11px] text-slate-400">Explores how 80 perimeter piers act as continuous buttresses absorbing outward horizontal thrust around the entire elliptical ring.</p>
+              </div>
+            </a>
+
+            <!-- Video Card 3 -->
+            <a href="https://www.youtube.com/results?search_query=Line+of+Thrust+in+Masonry+Arches+Structural+Engineering" target="_blank" rel="noopener noreferrer" class="p-4 rounded-2xl bg-slate-900/85 hover:bg-slate-800/90 border border-slate-700 hover:border-amber-400/50 transition flex gap-4 group">
+              <div class="w-24 h-20 rounded-xl bg-gradient-to-br from-emerald-500/30 to-slate-800 border border-emerald-400/30 flex items-center justify-center shrink-0">
+                <div class="w-10 h-10 rounded-full bg-emerald-400 text-slate-950 flex items-center justify-center group-hover:scale-110 transition">
+                  <svg class="w-5 h-5 ml-0.5" fill="currentColor" viewBox="0 0 20 20"><path d="M6.3 2.841A1.5 1.5 0 004 4.11V15.89a1.5 1.5 0 002.3 1.269l9.344-5.89a1.5 1.5 0 000-2.538L6.3 2.84z"/></svg>
+                </div>
+              </div>
+              <div class="space-y-1">
+                <span class="text-[10px] font-mono text-emerald-300 uppercase">Physics &amp; Statics • Heyman's Theorem</span>
+                <h4 class="text-sm font-bold text-travertine group-hover:text-emerald-200">The Line of Thrust &amp; Middle-Third Rule Explained</h4>
+                <p class="text-[11px] text-slate-400">Visual engineering lecture showing why unreinforced stone arches never fail in compression—only when lateral forces push the thrust line outside the stone ring.</p>
+              </div>
+            </a>
+
+            <!-- Video Card 4 -->
+            <a href="https://www.youtube.com/results?search_query=Modern+Arch+Bridge+Engineering+Principles+Compression+vs+Tied+Arch" target="_blank" rel="noopener noreferrer" class="p-4 rounded-2xl bg-slate-900/85 hover:bg-slate-800/90 border border-slate-700 hover:border-amber-400/50 transition flex gap-4 group">
+              <div class="w-24 h-20 rounded-xl bg-gradient-to-br from-purple-500/30 to-slate-800 border border-purple-400/30 flex items-center justify-center shrink-0">
+                <div class="w-10 h-10 rounded-full bg-purple-400 text-slate-950 flex items-center justify-center group-hover:scale-110 transition">
+                  <svg class="w-5 h-5 ml-0.5" fill="currentColor" viewBox="0 0 20 20"><path d="M6.3 2.841A1.5 1.5 0 004 4.11V15.89a1.5 1.5 0 002.3 1.269l9.344-5.89a1.5 1.5 0 000-2.538L6.3 2.84z"/></svg>
+                </div>
+              </div>
+              <div class="space-y-1">
+                <span class="text-[10px] font-mono text-purple-300 uppercase">Modern Engineering Evolution</span>
+                <h4 class="text-sm font-bold text-travertine group-hover:text-purple-200">From Roman Semicircular Stone to Modern Parabolic Steel Arches</h4>
+                <p class="text-[11px] text-slate-400">Compares thick Roman semicircular masonry (needed to contain the catenary curve) with slender modern steel/concrete parabolic and tied arches.</p>
+              </div>
+            </a>
+          </div>
+        </div>
+
+        <!-- TAB 3: EXPLORABLE MODERN ARCH LANDMARKS -->
+        <div id="content-modern" class="hidden space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <p class="text-xs text-slate-300">Explore how Roman compression arch mechanics evolved into modern long-span steel, reinforced concrete, and parabolic monuments.</p>
+            <div class="flex gap-1.5" id="arch-filter-btns">
+              <button onclick="filterModernArches('all')" class="arch-flt px-2.5 py-1 rounded-lg text-[11px] font-medium bg-amber-500/25 text-amber-200 border border-amber-400/40">All</button>
+              <button onclick="filterModernArches('steel')" class="arch-flt px-2.5 py-1 rounded-lg text-[11px] font-medium bg-slate-800 text-slate-300">Steel / Tied</button>
+              <button onclick="filterModernArches('concrete')" class="arch-flt px-2.5 py-1 rounded-lg text-[11px] font-medium bg-slate-800 text-slate-300">Reinforced Concrete</button>
+              <button onclick="filterModernArches('masonry')" class="arch-flt px-2.5 py-1 rounded-lg text-[11px] font-medium bg-slate-800 text-slate-300">Ancient Roman</button>
+            </div>
+          </div>
+
+          <div id="modern-arches-grid" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <!-- Populated dynamically by JS -->
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Box (Replaces alert) -->
+  <div id="toast-box" class="fixed bottom-20 left-1/2 -translate-x-1/2 z-40 pointer-events-none opacity-0 transition-opacity duration-300">
+    <div class="glass-panel px-4 py-2 rounded-full border border-amber-400/40 text-xs font-medium text-amber-200 shadow-xl" id="toast-msg">
+      Preset Loaded
+    </div>
+  </div>
+
+  <script>
+    /**
+     * ============================================================================
+     * ROMAN ARCADES OF THE COLOSSEUM — 3D INTERACTIVE STRUCTURAL SIMULATION
+     * ============================================================================
+     * Architecture:
+     * 1. Procedural Travertine Limestone Textures (Color, Bump & Roughness maps)
+     * 2. Articulated 3-Tier Roman Arcade Geometry:
+     *    - Ground Tier (Doric Order): Piers, Imposts, Springers, 9 Voussoirs + Keystone,
+     *      Spandrel walls, Engaged Doric Half-Columns, Entablature.
+     *    - Second Tier (Ionic Order): Arcade bays, Parapet plinths, Ionic engaged columns.
+     *    - Third Tier (Corinthian Order): Arcade bays, Corinthian engaged columns, Cornice.
+     *    - Attic Wall & Travertine Flagstone Pavement.
+     * 3. Real-Time Structural Mechanics Engine:
+     *    - Computes Catenary Thrust Line points across the central ground arch bay
+     *      based on Attic Dead Load, Applied Point Force (magnitude & angle),
+     *      Wind Pressure, and Seismic Horizontal Acceleration.
+     *    - Dynamically colors the thrust line (Cyan = Safe Middle-Third, Amber = Warning,
+     *      Crimson = Hinges/Cracking Risk) and highlights stress hotspots on voussoirs.
+     * 4. Dynamic Particles & Scale Animations:
+     *    - 3D Aerodynamic Wind Streamlines flowing around & through the open arches.
+     *    - Scaled Human Figures (~1.75m tall vs 10.5m ground arcade) walking through
+     *      the arched entrances (vomitoria) for true architectural scale.
+     */
+
+    // --- GLOBAL STATE ---
+    const state = {
+      playing: true,
+      speed: 1.0,
+      simTime: 0,
+      deadLoadPct: 100,      // % of upper tiers mass (10 - 200)
+      pointForceKN: 250,     // Applied external force in kN (0 - 1500)
+      pointAngleDeg: 0,      // Incidence angle (-60 to +60 deg)
+      windSpeedKmh: 45,      // Wind speed (0 - 160 km/h)
+      windAngleDeg: 25,      // Wind direction (0 - 360 deg)
+      quakeActive: false,
+      quakeMagnitude: 6.2,   // Richter Mw (4.0 - 8.2)
+      damageAccumulated: 0,  // Structural fissure severity from strong quakes
+      showThrust: true,
+      showVectors: true,
+      showWind: true,
+      showPeople: true,
+      selectedComponentKey: 'keystone'
+    };
+
+    // --- ARCHITECTURAL COMPONENT ENCYCLOPEDIA DATA ---
+    const COMPONENT_INFO = {
+      keystone: {
+        category: 'Crown Lock • Arch Anatomy',
+        title: 'Keystone (Cuneus)',
+        latin: 'Cuneus Summus',
+        desc: 'The central wedge-shaped travertine block placed last at the crown of the semicircular arch. Once seated, the wooden centering (centina) was removed, locking all voussoirs into mutual compression.',
+        stress: 'Pure Bi-Axial Compression',
+        material: 'Tivoli Travertine (Lapis Tiburtinus)',
+        joinery: 'Precision dry-joint + iron dowel'
+      },
+      voussoir: {
+        category: 'Arch Ring • Load Transfer',
+        title: 'Arch Voussoirs',
+        latin: 'Cunei',
+        desc: 'Wedge-shaped masonry blocks forming the semicircular extrados and intrados of the arcade. Each block transfers compressive thrust radially to its neighbor without needing tensile mortar.',
+        stress: 'Inclined Compressive Thrust',
+        material: 'Cut Travertine Blocks (~1.2 tons each)',
+        joinery: 'Dry-laid opus quadratum'
+      },
+      springer: {
+        category: 'Arch Base • Transition',
+        title: 'Springer Stone (Salmer)',
+        latin: 'Incumbens',
+        desc: 'The lowest voussoir on each side of the arch where the vertical pier transitions into the curved arch ring. It receives the cumulative diagonal thrust of the entire half-arch.',
+        stress: 'High Shear & Oblique Compression',
+        material: 'Monolithic Travertine Block',
+        joinery: 'Anchored into pier masonry'
+      },
+      impost: {
+        category: 'Capital Moulding • Bearing',
+        title: 'Impost Moulding',
+        latin: 'Imposta',
+        desc: 'Projecting horizontal cornice cap crowning the pier immediately beneath the springer. It distributes concentrated arch thrust evenly across the full cross-section of the supporting pier.',
+        stress: 'Vertical Bearing Compression',
+        material: 'Carved Travertine Moulding',
+        joinery: 'Lead-bedded iron clamps'
+      },
+      pier: {
+        category: 'Vertical Support • Buttress',
+        title: 'Arcade Pier (Pilaster)',
+        latin: 'Pila',
+        desc: 'Massive rectangular travertine piers supporting the arches and upper stories. Because the Colosseum forms a closed ellipse of 80 bays, adjacent arches cancel each other’s lateral thrust.',
+        stress: 'Combined Axial & Bending Load',
+        material: 'Solid Travertine Ashlar',
+        joinery: '300 tons of iron-lead empòlia'
+      },
+      spandrel: {
+        category: 'Haunch Infill • Stabilizer',
+        title: 'Spandrel Masonry',
+        latin: ' Tympanum / Spandrel',
+        desc: 'The triangular masonry wall filling the space between the arch extrados, the engaged column, and the horizontal entablature. Its dead weight surcharges the arch haunches, preventing outward buckling.',
+        stress: 'Vertical Surcharge Compression',
+        material: 'Travertine & Tuff Backing',
+        joinery: 'Interlocked ashlar courses'
+      },
+      column: {
+        category: 'Classical Superposition',
+        title: 'Engaged Half-Column',
+        latin: 'Columna Adhaerens',
+        desc: 'Attached decorative and stiffening half-columns following classical Greek orders from bottom to top: Tuscan/Doric (1st tier), Ionic (2nd tier), and Corinthian (3rd tier), framing each bay.',
+        stress: 'Stiffening Rib & Axial Load',
+        material: 'Fluted/Smooth Travertine Drums',
+        joinery: 'Doweled drum joints'
+      }
+    };
+
+    // --- MODERN & HISTORIC ARCH LANDMARKS DATA ---
+    const MODERN_ARCHES = [
+      {
+        name: 'Pont du Gard Aqueduct',
+        location: 'Vers-Pont-du-Gard, France (c. 50 AD)',
+        type: 'masonry',
+        badge: 'Roman Tiered Masonry',
+        span: '24.5 m max arch span • 48.8 m high',
+        mechanics: 'Three superimposed tiers of unmortared semicircular limestone arches carrying a water channel—the direct structural ancestor of the Colosseum facade.',
+        url: 'https://whc.unesco.org/en/list/344/'
+      },
+      {
+        name: 'Sydney Harbour Bridge',
+        location: 'Sydney, Australia (1932)',
+        type: 'steel',
+        badge: 'Two-Hinged Steel Through-Arch',
+        span: '503 m main arch span • 134 m high',
+        mechanics: 'Uses high-tensile silicon steel crescent trusses anchored into massive granite-faced concrete thrust bearings, reversing the deck load via vertical hangers.',
+        url: 'https://www.britannica.com/topic/Sydney-Harbour-Bridge'
+      },
+      {
+        name: 'Gateway Arch',
+        location: 'St. Louis, Missouri, USA (1965)',
+        type: 'steel',
+        badge: 'Inverted Weighted Catenary',
+        span: '192 m span • 192 m high',
+        mechanics: 'Designed by Eero Saarinen & Hannskarl Bandel as an inverted weighted catenary curve so the thrust line remains dead-center inside the stainless-steel/concrete triangular section.',
+        url: 'https://www.gatewayarch.com/'
+      },
+      {
+        name: 'Chaotianmen Bridge',
+        location: 'Chongqing, China (2009)',
+        type: 'steel',
+        badge: 'Continuous Steel Truss Tied-Arch',
+        span: '552 m main span (World’s longest steel arch)',
+        mechanics: 'A bowstring/tied-arch configuration where horizontal tension ties absorb the outward arch thrust internally rather than relying on heavy riverbank abutments.',
+        url: 'https://structurae.net/en/structures/chaotianmen-bridge'
+      },
+      {
+        name: 'Bixby Creek Bridge',
+        location: 'Big Sur, California, USA (1932)',
+        type: 'concrete',
+        badge: 'Reinforced Concrete Open-Spandrel Arch',
+        span: '97.5 m main span • 85 m high',
+        mechanics: 'Replaces heavy Roman solid spandrel walls with slender vertical concrete spandrel columns, dramatically reducing dead weight while channeling compression into twin parabolic ribs.',
+        url: 'https://www.asce.org/about-civil-engineering/history-and-heritage/historic-landmarks/bixby-creek-bridge'
+      },
+      {
+        name: 'Juscelino Kubitschek Bridge',
+        location: 'Brasília, Brazil (2002)',
+        type: 'steel',
+        badge: 'Asymmetric Diagonal Steel Arches',
+        span: '240 m main span (3 × 240m)',
+        mechanics: 'Three criss-crossing inclined steel arches leap diagonally across the roadway deck, demonstrating modern three-dimensional spatial thrust distribution.',
+        url: 'https://structurae.net/en/structures/juscelino-kubitschek-bridge'
+      }
+    ];
+
+    // --- THREE.JS SCENE SETUP ---
+    let scene, camera, renderer, controls;
+    let arcadeGroup, dynamicOverlayGroup, windGroup, peopleGroup;
+    let interactiveMeshes = [];
+    let selectedMeshList = [];
+    let centralBayMeshes = {
+      keystone: null,
+      voussoirs: [],
+      leftPier: null,
+      rightPier: null
+    };
+
+    // Thrust line & vector visuals
+    let thrustLineMesh, thrustGlowMesh, middleThirdInnerLine, middleThirdOuterLine;
+    let pointForceArrow, leftReactionArrow, rightReactionArrow, windDirectionArrow;
+    let windParticles = [];
+    let scalePeople = [];
+
+    // Raycaster for hover/click inspection
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    let hoveredComponentKey = null;
+
+    // Materials cache
+    let travertineMat, travertineDarkMat, travertineHighlightMat, crackStressMat;
+
+    // --- PROCEDURAL TRAVERTINE STONE TEXTURE GENERATOR ---
+    function createTravertineTextures() {
+      const size = 512;
+      const colorCanvas = document.createElement('canvas');
+      colorCanvas.width = size;
+      colorCanvas.height = size;
+      const ctx = colorCanvas.getContext('2d');
+
+      const bumpCanvas = document.createElement('canvas');
+      bumpCanvas.width = size;
+      bumpCanvas.height = size;
+      const bCtx = bumpCanvas.getContext('2d');
+
+      // Base warm Roman travertine cream/ochre
+      ctx.fillStyle = '#dfd0b4';
+      ctx.fillRect(0, 0, size, size);
+
+      bCtx.fillStyle = '#808080';
+      bCtx.fillRect(0, 0, size, size);
+
+      // Sedimentary horizontal mineral veins & porous pitting
+      for (let i = 0; i < 2600; i++) {
+        const x = Math.random() * size;
+        const y = Math.random() * size;
+        const w = 4 + Math.random() * 38;
+        const h = 1 + Math.random() * 2.5;
+        const shade = Math.random();
+
+        if (shade < 0.45) {
+          ctx.fillStyle = 'rgba(182, 161, 126, 0.28)';
+          bCtx.fillStyle = 'rgba(95, 95, 95, 0.35)';
+        } else if (shade < 0.8) {
+          ctx.fillStyle = 'rgba(244, 235, 217, 0.32)';
+          bCtx.fillStyle = 'rgba(155, 155, 155, 0.3)';
+        } else {
+          // Characteristic travertine dark pores
+          ctx.fillStyle = 'rgba(115, 98, 74, 0.35)';
+          bCtx.fillStyle = 'rgba(40, 40, 40, 0.55)';
+        }
+        ctx.fillRect(x, y, w, h);
+        bCtx.fillRect(x, y, w, h);
+      }
+
+      // Subtle weathering speckles
+      for (let i = 0; i < 1200; i++) {
+        const x = Math.random() * size;
+        const y = Math.random() * size;
+        ctx.fillStyle = Math.random() > 0.5 ? 'rgba(90,75,55,0.18)' : 'rgba(255,250,240,0.2)';
+        ctx.fillRect(x, y, 2, 2);
+      }
+
+      const colorMap = new THREE.CanvasTexture(colorCanvas);
+      colorMap.wrapS = THREE.RepeatWrapping;
+      colorMap.wrapT = THREE.RepeatWrapping;
+
+      const bumpMap = new THREE.CanvasTexture(bumpCanvas);
+      bumpMap.wrapS = THREE.RepeatWrapping;
+      bumpMap.wrapT = THREE.RepeatWrapping;
+
+      travertineMat = new THREE.MeshStandardMaterial({
+        map: colorMap,
+        bumpMap: bumpMap,
+        bumpScale: 0.045,
+        roughness: 0.78,
+        metalness: 0.04
+      });
+
+      travertineDarkMat = new THREE.MeshStandardMaterial({
+        map: colorMap,
+        color: 0xcab898,
+        bumpMap: bumpMap,
+        bumpScale: 0.05,
+        roughness: 0.84,
+        metalness: 0.05
+      });
+
+      travertineHighlightMat = new THREE.MeshStandardMaterial({
+        map: colorMap,
+        color: 0xffdf85,
+        emissive: 0xd4af37,
+        emissiveIntensity: 0.35,
+        bumpMap: bumpMap,
+        bumpScale: 0.04,
+        roughness: 0.55
+      });
+
+      crackStressMat = new THREE.MeshStandardMaterial({
+        map: colorMap,
+        color: 0xff6b6b,
+        emissive: 0xdc2626,
+        emissiveIntensity: 0.45,
+        roughness: 0.65
+      });
+    }
+
+    // --- INITIALIZE THREE.JS SCENE ---
+    function initThree() {
+      const container = document.getElementById('canvas-container');
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x0b1222);
+      scene.fog = new THREE.FogExp2(0x0b1222, 0.0085);
+
+      camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 400);
+      camera.position.set(16, 13, 30);
+
+      renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.12;
+      container.appendChild(renderer.domElement);
+
+      // OrbitControls for deep zooming & inspection
+      controls = new THREE.OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.06;
+      controls.minDistance = 2.8;   // Allow very close zoom into keystone & voussoirs
+      controls.maxDistance = 85;
+      controls.maxPolarAngle = Math.PI * 0.495;
+      controls.target.set(0, 8.5, 0);
+
+      // Lighting: Warm Mediterranean Golden Hour Sunlight + Cool Sky Fill
+      const hemiLight = new THREE.HemisphereLight(0x93c5fd, 0x3b2f2f, 0.65);
+      scene.add(hemiLight);
+
+      const sunLight = new THREE.DirectionalLight(0xfff1d6, 1.45);
+      sunLight.position.set(28, 42, 32);
+      sunLight.castShadow = true;
+      sunLight.shadow.mapSize.width = 2048;
+      sunLight.shadow.mapSize.height = 2048;
+      sunLight.shadow.camera.near = 5;
+      sunLight.shadow.camera.far = 110;
+      const d = 28;
+      sunLight.shadow.camera.left = -d;
+      sunLight.shadow.camera.right = d;
+      sunLight.shadow.camera.top = d;
+      sunLight.shadow.camera.bottom = -d;
+      sunLight.shadow.bias = -0.0005;
+      scene.add(sunLight);
+
+      // Rim light from rear-left to sculpt arch depth
+      const rimLight = new THREE.DirectionalLight(0x60a5fa, 0.45);
+      rimLight.position.set(-25, 18, -22);
+      scene.add(rimLight);
+
+      createTravertineTextures();
+      buildEnvironmentGround();
+      buildColosseumArcadeSection();
+      buildStructuralForceVisuals();
+      buildWindParticles();
+      buildScaledHumanFigures();
+
+      // Default highlight keystone
+      selectComponentByKey('keystone');
+
+      // Event Listeners
+      window.addEventListener('resize', onWindowResize);
+      renderer.domElement.addEventListener('pointermove', onPointerMove);
+      renderer.domElement.addEventListener('pointerdown', onPointerDown);
+    }
+
+    // --- BUILD TRAVERTINE PIAZZA GROUND & ARCHITECTURAL GRID ---
+    function buildEnvironmentGround() {
+      // Ground plane
+      const groundGeo = new THREE.PlaneGeometry(220, 220);
+      const groundMat = new THREE.MeshStandardMaterial({
+        color: 0x161e2e,
+        roughness: 0.9,
+        metalness: 0.05
+      });
+      const ground = new THREE.Mesh(groundGeo, groundMat);
+      ground.rotation.x = -Math.PI / 2;
+      ground.receiveShadow = true;
+      scene.add(ground);
+
+      // Subtle architectural blueprint grid
+      const gridHelper = new THREE.GridHelper(120, 60, 0xd4af37, 0x1e293b);
+      gridHelper.position.y = 0.01;
+      gridHelper.material.opacity = 0.22;
+      gridHelper.material.transparent = true;
+      scene.add(gridHelper);
+
+      // Travertine Stylobate / Stepped Foundation Plinth under the Colosseum Arcade
+      const plinthGeo = new THREE.BoxGeometry(26, 0.45, 7.5);
+      const plinth = new THREE.Mesh(plinthGeo, travertineDarkMat);
+      plinth.position.set(0, 0.225, 0);
+      plinth.receiveShadow = true;
+      plinth.castShadow = true;
+      scene.add(plinth);
+    }
+
+    // --- BUILD ARTICULATED 3-TIER ROMAN ARCADE SECTION (3 BAYS WIDE) ---
+    function buildColosseumArcadeSection() {
+      arcadeGroup = new THREE.Group();
+      scene.add(arcadeGroup);
+
+      // Bay dimensions (1:1 metric scale: 1 unit = 1 meter)
+      const bayWidth = 6.8;       // Center-to-center pier spacing
+      const pierWidth = 2.2;      // Solid travertine pier width
+      const pierDepth = 3.2;      // Radial depth of outer arcade wall
+      const clearSpan = bayWidth - pierWidth; // 4.6m clear arch opening
+      const archRadius = clearSpan / 2;       // 2.3m intrados radius
+      const archThickness = 0.85;             // Radial depth of voussoirs
+
+      const numBays = 3;          // -1 (Left), 0 (Center Hero Bay), +1 (Right)
+      const startX = -((numBays - 1) * bayWidth) / 2;
+
+      // Build 3 Tiers (Doric Ground, Ionic 2nd, Corinthian 3rd) + Attic
+      const tierConfigs = [
+        { tier: 0, baseY: 0.45, pierH: 5.4, order: 'Doric' },
+        { tier: 1, baseY: 9.25, pierH: 4.8, order: 'Ionic' },
+        { tier: 2, baseY: 17.45, pierH: 4.6, order: 'Corinthian' }
+      ];
+
+      tierConfigs.forEach((cfg) => {
+        const tierGroup = new THREE.Group();
+        tierGroup.userData.tier = cfg.tier;
+        arcadeGroup.add(tierGroup);
+
+        const springLineY = cfg.baseY + cfg.pierH;
+        const crownTopY = springLineY + archRadius + archThickness;
+        const entablatureH = 1.05;
+
+        // 1. Build 4 Piers (for 3 bays)
+        for (let p = 0; p <= numBays; p++) {
+          const px = startX - bayWidth / 2 + p * bayWidth;
+          const isCentralPier = (cfg.tier === 0 && (p === 1 || p === 2));
+
+          // Pier Base Plinth
+          const pBaseGeo = new THREE.BoxGeometry(pierWidth + 0.24, 0.45, pierDepth + 0.24);
+          const pBase = new THREE.Mesh(pBaseGeo, travertineDarkMat);
+          pBase.position.set(px, cfg.baseY + 0.225, 0);
+          pBase.castShadow = true;
+          pBase.receiveShadow = true;
+          registerComponentMesh(pBase, 'pier');
+          tierGroup.add(pBase);
+
+          // Main Ashlar Pier Shaft (segmented into masonry courses)
+          const shaftH = cfg.pierH - 0.85;
+          const pierGeo = new THREE.BoxGeometry(pierWidth, shaftH, pierDepth);
+          const pierMesh = new THREE.Mesh(pierGeo, travertineMat);
+          pierMesh.position.set(px, cfg.baseY + 0.45 + shaftH / 2, 0);
+          pierMesh.castShadow = true;
+          pierMesh.receiveShadow = true;
+          registerComponentMesh(pierMesh, 'pier');
+          tierGroup.add(pierMesh);
+
+          if (isCentralPier) {
+            if (p === 1) centralBayMeshes.leftPier = pierMesh;
+            if (p === 2) centralBayMeshes.rightPier = pierMesh;
+          }
+
+          // Impost Moulding Capital (bears the arch springers)
+          const impostGeo = new THREE.BoxGeometry(pierWidth + 0.36, 0.4, pierDepth + 0.32);
+          const impostMesh = new THREE.Mesh(impostGeo, travertineDarkMat);
+          impostMesh.position.set(px, springLineY - 0.2, 0);
+          impostMesh.castShadow = true;
+          impostMesh.receiveShadow = true;
+          registerComponentMesh(impostMesh, 'impost');
+          tierGroup.add(impostMesh);
+
+          // Engaged Half-Column on Front Outer Facade (+Z)
+          const colH = cfg.pierH + archRadius + archThickness - 0.3;
+          const colRadius = 0.44;
+          const colGeo = new THREE.CylinderGeometry(colRadius * 0.9, colRadius, colH, 20);
+          const colMesh = new THREE.Mesh(colGeo, travertineMat);
+          colMesh.position.set(px, cfg.baseY + colH / 2 + 0.15, pierDepth / 2 + 0.18);
+          colMesh.castShadow = true;
+          colMesh.receiveShadow = true;
+          registerComponentMesh(colMesh, 'column');
+          tierGroup.add(colMesh);
+
+          // Classical Order Capital (Doric / Ionic Volutes / Corinthian Bell)
+          const capGeo = cfg.order === 'Doric'
+            ? new THREE.CylinderGeometry(colRadius * 1.25, colRadius * 0.92, 0.35, 16)
+            : new THREE.BoxGeometry(colRadius * 2.5, 0.42, colRadius * 2.2);
+          const capMesh = new THREE.Mesh(capGeo, travertineDarkMat);
+          capMesh.position.set(px, cfg.baseY + colH + 0.18, pierDepth / 2 + 0.2);
+          registerComponentMesh(capMesh, 'column');
+          tierGroup.add(capMesh);
+        }
+
+        // 2. Build 3 Semicircular Arches (Individual Articulated Voussoirs + Keystone + Spandrels)
+        for (let b = 0; b < numBays; b++) {
+          const bayCenterX = startX + b * bayWidth;
+          const isCenterBay = (cfg.tier === 0 && b === 1);
+
+          const numVoussoirs = 11; // Odd number so index 5 is the central Keystone!
+          const angleStep = Math.PI / numVoussoirs;
+
+          for (let v = 0; v < numVoussoirs; v++) {
+            const theta1 = v * angleStep;
+            const theta2 = (v + 1) * angleStep;
+            const midTheta = (theta1 + theta2) / 2;
+
+            // Create true wedge-shaped voussoir via ExtrudeGeometry
+            const wedgeShape = new THREE.Shape();
+            const gap = 0.012; // Fine realistic dry-masonry joint seam
+            const a1 = theta1 + gap;
+            const a2 = theta2 - gap;
+
+            const rIn = archRadius;
+            const rOut = archRadius + archThickness;
+
+            wedgeShape.moveTo(Math.cos(a1) * rIn, Math.sin(a1) * rIn);
+            wedgeShape.absarc(0, 0, rOut, a1, a2, false);
+            wedgeShape.lineTo(Math.cos(a2) * rIn, Math.sin(a2) * rIn);
+            wedgeShape.absarc(0, 0, rIn, a2, a1, true);
+
+            const isKeystone = (v === Math.floor(numVoussoirs / 2));
+            const isSpringer = (v === 0 || v === numVoussoirs - 1);
+
+            const extrudeDepth = isKeystone ? pierDepth + 0.14 : pierDepth;
+            const extrudeSettings = {
+              depth: extrudeDepth,
+              bevelEnabled: true,
+              bevelThickness: 0.025,
+              bevelSize: 0.02,
+              bevelSegments: 2
+            };
+
+            const vGeo = new THREE.ExtrudeGeometry(wedgeShape, extrudeSettings);
+            vGeo.translate(0, 0, -extrudeDepth / 2);
+
+            const vMesh = new THREE.Mesh(vGeo, isKeystone ? travertineDarkMat : travertineMat);
+            vMesh.position.set(bayCenterX, springLineY, 0);
+            vMesh.castShadow = true;
+            vMesh.receiveShadow = true;
+
+            const compType = isKeystone ? 'keystone' : (isSpringer ? 'springer' : 'voussoir');
+            registerComponentMesh(vMesh, compType);
+            tierGroup.add(vMesh);
+
+            if (isCenterBay) {
+              if (isKeystone) {
+                centralBayMeshes.keystone = vMesh;
+              }
+              centralBayMeshes.voussoirs.push({
+                mesh: vMesh,
+                angle: midTheta,
+                isKeystone,
+                basePos: vMesh.position.clone()
+              });
+            }
+          }
+
+          // Spandrel Masonry Infill (fills between arch extrados and entablature)
+          const spandrelShape = new THREE.Shape();
+          const halfSpan = clearSpan / 2;
+          const spandrelTop = archRadius + archThickness;
+          const rOut = archRadius + archThickness;
+
+          spandrelShape.moveTo(-halfSpan, 0);
+          spandrelShape.lineTo(-halfSpan, spandrelTop);
+          spandrelShape.lineTo(halfSpan, spandrelTop);
+          spandrelShape.lineTo(halfSpan, 0);
+          spandrelShape.absarc(0, 0, rOut, 0, Math.PI, false);
+
+          const spandrelGeo = new THREE.ExtrudeGeometry(spandrelShape, {
+            depth: pierDepth - 0.16,
+            bevelEnabled: false
+          });
+          spandrelGeo.translate(0, 0, -(pierDepth - 0.16) / 2);
+          const spandrelMesh = new THREE.Mesh(spandrelGeo, travertineMat);
+          spandrelMesh.position.set(bayCenterX, springLineY, 0);
+          spandrelMesh.castShadow = true;
+          spandrelMesh.receiveShadow = true;
+          registerComponentMesh(spandrelMesh, 'spandrel');
+          tierGroup.add(spandrelMesh);
+
+          // Upper-tier marble balustrade parapet in open arch base (Tiers 1 & 2)
+          if (cfg.tier > 0) {
+            const parapetGeo = new THREE.BoxGeometry(clearSpan, 0.72, 0.55);
+            const parapet = new THREE.Mesh(parapetGeo, travertineDarkMat);
+            parapet.position.set(bayCenterX, cfg.baseY + 0.36, pierDepth / 2 - 0.35);
+            parapet.castShadow = true;
+            registerComponentMesh(parapet, 'spandrel');
+            tierGroup.add(parapet);
+          }
+        }
+
+        // 3. Continuous Horizontal Entablature (Architrave, Frieze, Projecting Cornice)
+        const totalWidth = numBays * bayWidth + pierWidth;
+        const architraveGeo = new THREE.BoxGeometry(totalWidth + 0.3, 0.55, pierDepth + 0.45);
+        const architrave = new THREE.Mesh(architraveGeo, travertineMat);
+        architrave.position.set(0, crownTopY + 0.275, 0.12);
+        architrave.castShadow = true;
+        architrave.receiveShadow = true;
+        registerComponentMesh(architrave, 'spandrel');
+        tierGroup.add(architrave);
+
+        const corniceGeo = new THREE.BoxGeometry(totalWidth + 0.65, 0.45, pierDepth + 0.85);
+        const cornice = new THREE.Mesh(corniceGeo, travertineDarkMat);
+        cornice.position.set(0, crownTopY + 0.55 + 0.225, 0.25);
+        cornice.castShadow = true;
+        cornice.receiveShadow = true;
+        registerComponentMesh(cornice, 'impost');
+        tierGroup.add(cornice);
+      });
+
+      // 4. Fourth-Tier Corinthian Attic Wall (Mass that stabilizes lower arches!)
+      const atticBaseY = 25.25;
+      const atticHeight = 4.2;
+      const totalW = numBays * bayWidth + pierWidth;
+      const atticGeo = new THREE.BoxGeometry(totalW, atticHeight, pierDepth - 0.2);
+      const atticMesh = new THREE.Mesh(atticGeo, travertineMat);
+      atticMesh.position.set(0, atticBaseY + atticHeight / 2, 0);
+      atticMesh.castShadow = true;
+      atticMesh.receiveShadow = true;
+      registerComponentMesh(atticMesh, 'spandrel');
+      arcadeGroup.add(atticMesh);
+
+      // Attic Top Cornice & Velarium Mast Brackets
+      const topCorniceGeo = new THREE.BoxGeometry(totalW + 0.7, 0.55, pierDepth + 0.85);
+      const topCornice = new THREE.Mesh(topCorniceGeo, travertineDarkMat);
+      topCornice.position.set(0, atticBaseY + atticHeight + 0.275, 0.25);
+      arcadeGroup.add(topCornice);
+    }
+
+    function registerComponentMesh(mesh, componentKey) {
+      mesh.userData.componentKey = componentKey;
+      mesh.userData.baseMaterial = mesh.material;
+      interactiveMeshes.push(mesh);
+    }
+
+    // --- BUILD 3D LINE OF THRUST & FORCE VECTOR ARROWS ---
+    function buildStructuralForceVisuals() {
+      dynamicOverlayGroup = new THREE.Group();
+      scene.add(dynamicOverlayGroup);
+
+      // Middle-Third Safety Envelope Curves (Intrados/Exrados dashed boundaries on central arch)
+      const springY = 0.45 + 5.4; // 5.85m
+      const rIn = 2.3;
+      const rOut = 2.3 + 0.85;
+      const rInnerThird = rIn + 0.85 * 0.28;
+      const rOuterThird = rIn + 0.85 * 0.72;
+
+      const makeArcBoundary = (radius, colorHex) => {
+        const pts = [];
+        for (let i = 0; i <= 40; i++) {
+          const theta = (i / 40) * Math.PI;
+          pts.push(new THREE.Vector3(Math.cos(theta) * radius, springY + Math.sin(theta) * radius, 1.72));
+        }
+        const geo = new THREE.BufferGeometry().setFromPoints(pts);
+        const mat = new THREE.LineDashedMaterial({
+          color: colorHex,
+          dashSize: 0.18,
+          gapSize: 0.12,
+          transparent: true,
+          opacity: 0.65
+        });
+        const line = new THREE.Line(geo, mat);
+        line.computeLineDistances();
+        return line;
+      };
+
+      middleThirdInnerLine = makeArcBoundary(rInnerThird, 0x38bdf8);
+      middleThirdOuterLine = makeArcBoundary(rOuterThird, 0x38bdf8);
+      dynamicOverlayGroup.add(middleThirdInnerLine, middleThirdOuterLine);
+
+      // Dynamic Line of Thrust Tube (glowing catenary compression path)
+      const initialCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(-2.7, 0.5, 1.75),
+        new THREE.Vector3(-2.5, 5.85, 1.75),
+        new THREE.Vector3(0, 8.55, 1.75),
+        new THREE.Vector3(2.5, 5.85, 1.75),
+        new THREE.Vector3(2.7, 0.5, 1.75)
+      ]);
+      const tubeGeo = new THREE.TubeGeometry(initialCurve, 48, 0.085, 12, false);
+      const tubeMat = new THREE.MeshBasicMaterial({ color: 0x22d3ee });
+      thrustLineMesh = new THREE.Mesh(tubeGeo, tubeMat);
+      dynamicOverlayGroup.add(thrustLineMesh);
+
+      // Applied Point Force Arrow above Keystone
+      pointForceArrow = new THREE.ArrowHelper(
+        new THREE.Vector3(0, -1, 0),
+        new THREE.Vector3(0, 12.2, 1.85),
+        2.8,
+        0xf43f5e,
+        0.55,
+        0.35
+      );
+      dynamicOverlayGroup.add(pointForceArrow);
+
+      // Pier Base Reaction Thrust Vectors (showing outward diagonal thrust entering foundations)
+      leftReactionArrow = new THREE.ArrowHelper(
+        new THREE.Vector3(-0.35, -0.94, 0).normalize(),
+        new THREE.Vector3(-2.7, 3.2, 1.85),
+        2.4,
+        0xfbbf24,
+        0.45,
+        0.28
+      );
+      rightReactionArrow = new THREE.ArrowHelper(
+        new THREE.Vector3(0.35, -0.94, 0).normalize(),
+        new THREE.Vector3(2.7, 3.2, 1.85),
+        2.4,
+        0xfbbf24,
+        0.45,
+        0.28
+      );
+      dynamicOverlayGroup.add(leftReactionArrow, rightReactionArrow);
+
+      // Wind Direction Indicator Arrow in front of Arcade
+      windDirectionArrow = new THREE.ArrowHelper(
+        new THREE.Vector3(0.4, 0, -0.9).normalize(),
+        new THREE.Vector3(-7.5, 7.5, 7.5),
+        3.2,
+        0x38bdf8,
+        0.55,
+        0.35
+      );
+      dynamicOverlayGroup.add(windDirectionArrow);
+    }
+
+    // --- BUILD 3D WIND STREAMLINES FLOWING THROUGH & AROUND ARCADES ---
+    function buildWindParticles() {
+      windGroup = new THREE.Group();
+      scene.add(windGroup);
+
+      const streamCount = 85;
+      const lineMat = new THREE.LineBasicMaterial({
+        color: 0x7dd3fc,
+        transparent: true,
+        opacity: 0.45
+      });
+
+      for (let i = 0; i < streamCount; i++) {
+        const pts = [];
+        const len = 6;
+        for (let j = 0; j < len; j++) {
+          pts.push(new THREE.Vector3(0, 0, j * 0.45));
+        }
+        const geo = new THREE.BufferGeometry().setFromPoints(pts);
+        const streak = new THREE.Line(geo, lineMat);
+
+        // Distribute across all 3 tiers and arch openings
+        const isThroughArch = (i % 3 !== 0);
+        const bayIndex = (i % 3) - 1; // -1, 0, +1
+        const tierIndex = Math.floor(Math.random() * 3);
+        const baseY = 1.2 + tierIndex * 8.2 + Math.random() * 5.2;
+        const baseX = isThroughArch
+          ? bayIndex * 6.8 + (Math.random() - 0.5) * 3.2
+          : (Math.random() - 0.5) * 24;
+
+        streak.userData = {
+          baseX,
+          baseY,
+          offset: Math.random() * 40,
+          speedMult: 0.8 + Math.random() * 0.5,
+          throughArch: isThroughArch
+        };
+        windGroup.add(streak);
+        windParticles.push(streak);
+      }
+    }
+
+    // --- BUILD SCALED ROMAN CITIZEN FIGURES (~1.75m TALL) FOR TRUE MONUMENTAL SCALE ---
+    function buildScaledHumanFigures() {
+      peopleGroup = new THREE.Group();
+      scene.add(peopleGroup);
+
+      const tunicColors = [0xe2e8f0, 0xd97706, 0x991b1b, 0xcbd5e1, 0xb45309, 0x475569];
+      const bayXPositions = [-6.8, 0, 6.8];
+
+      // Create 12 articulated human figures walking into & out of the Colosseum arcades
+      for (let i = 0; i < 12; i++) {
+        const person = new THREE.Group();
+        const heightScale = 0.94 + (i % 4) * 0.04; // ~1.65m to 1.82m tall
+
+        const tunicMat = new THREE.MeshStandardMaterial({
+          color: tunicColors[i % tunicColors.length],
+          roughness: 0.8
+        });
+        const skinMat = new THREE.MeshStandardMaterial({
+          color: 0xd6a37a,
+          roughness: 0.7
+        });
+
+        // Torso / Roman Tunic (0.85m)
+        const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.22, 0.85, 10), tunicMat);
+        torso.position.y = 1.05;
+        torso.castShadow = true;
+        person.add(torso);
+
+        // Head (0.22m)
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 10), skinMat);
+        head.position.y = 1.62;
+        head.castShadow = true;
+        person.add(head);
+
+        // Left & Right Legs for walking stride animation
+        const legGeo = new THREE.CylinderGeometry(0.06, 0.05, 0.65, 8);
+        const leftLeg = new THREE.Mesh(legGeo, skinMat);
+        leftLeg.position.set(-0.09, 0.33, 0);
+        person.add(leftLeg);
+
+        const rightLeg = new THREE.Mesh(legGeo, skinMat);
+        rightLeg.position.set(0.09, 0.33, 0);
+        person.add(rightLeg);
+
+        person.scale.setScalar(heightScale);
+
+        const bayX = bayXPositions[i % 3] + ((i % 2 === 0 ? -1 : 1) * 0.65);
+        const dir = (i % 2 === 0) ? -1 : 1; // Walking into (-Z) or out of (+Z) the arcade
+        const startZ = (Math.random() - 0.5) * 18;
+
+        person.position.set(bayX, 0.45, startZ);
+        person.rotation.y = dir === -1 ? Math.PI : 0;
+
+        person.userData = {
+          bayX,
+          dir,
+          walkSpeed: 1.15 + (i % 3) * 0.22,
+          phase: i * 1.3,
+          leftLeg,
+          rightLeg
+        };
+
+        peopleGroup.add(person);
+        scalePeople.push(person);
+      }
+    }
+
+    // --- REAL-TIME STRUCTURAL PHYSICS & THRUST LINE RECALCULATION ---
+    function updateStructuralPhysics(dt) {
+      const springY = 5.85;
+      const archR = 2.3;
+      const archThick = 0.85;
+      const midR = archR + archThick * 0.5; // 2.725m centerline
+
+      // Vertical stabilizing load from upper tiers (kN)
+      const verticalDeadKN = 1200 * (state.deadLoadPct / 100);
+      const pointRad = (state.pointAngleDeg * Math.PI) / 180;
+      const pointVertKN = state.pointForceKN * Math.cos(pointRad);
+      const pointHorizKN = state.pointForceKN * Math.sin(pointRad);
+
+      // Wind lateral force (reduced by 62% due to open arcade porosity!)
+      const windSpeedMs = state.windSpeedKmh / 3.6;
+      const windRad = (state.windAngleDeg * Math.PI) / 180;
+      const windDragKN = 0.5 * 1.225 * windSpeedMs * windSpeedMs * 18.0 * 0.38 * Math.sin(windRad);
+
+      // Seismic horizontal inertial force (F = m * a)
+      let seismicAccelG = 0;
+      let quakeOffsetX = 0;
+      let quakeOffsetZ = 0;
+      if (state.quakeActive) {
+        // Exponential scaling with Richter magnitude
+        seismicAccelG = Math.pow(10, (state.quakeMagnitude - 5.8) * 0.55) * 0.22;
+        const pWave = Math.sin(state.simTime * 22) * 0.4;
+        const sWave = Math.sin(state.simTime * 11.5) * 0.85 + Math.cos(state.simTime * 7.2) * 0.35;
+        quakeOffsetX = seismicAccelG * sWave * 0.35;
+        quakeOffsetZ = seismicAccelG * pWave * 0.18;
+
+        // Accumulate structural damage if Mw >= 6.8
+        if (state.quakeMagnitude >= 6.8) {
+          state.damageAccumulated = Math.min(1.0, state.damageAccumulated + dt * (state.quakeMagnitude - 6.6) * 0.18);
+        }
+      }
+
+      // Apply earthquake ground & upper-tier sway to arcadeGroup
+      if (arcadeGroup) {
+        arcadeGroup.position.x = quakeOffsetX;
+        arcadeGroup.position.z = quakeOffsetZ;
+        arcadeGroup.rotation.z = -quakeOffsetX * 0.012;
+      }
+
+      const seismicHorizKN = verticalDeadKN * seismicAccelG * Math.sin(state.simTime * 11.5);
+      const totalVerticalKN = Math.max(180, verticalDeadKN + pointVertKN);
+      const totalLateralKN = pointHorizKN + windDragKN + seismicHorizKN;
+
+      // Crown horizontal thrust H = (W * L) / (8 * f)
+      const crownThrustKN = Math.round((totalVerticalKN * 4.6) / (8 * 2.55) + Math.abs(totalLateralKN) * 0.45);
+
+      // Eccentricity ratio: how far the thrust line shifts from the centerline of the 0.85m stone ring
+      const lateralShiftMeters = (totalLateralKN / totalVerticalKN) * 2.45;
+      const deadLoadSpreading = (100 - state.deadLoadPct) * 0.0022; // Low upper weight lets arch spread outward
+      const maxEccentricity = Math.min(0.95, Math.abs(lateralShiftMeters) / (archThick * 0.5) + Math.max(0, deadLoadSpreading) + state.damageAccumulated * 0.35);
+
+      // Factor of Safety (FOS): Middle-third rule requires eccentricity < 0.33 (33%)
+      const fos = Math.max(0.65, (1.0 / (maxEccentricity + 0.28))).toFixed(2);
+
+      // Update UI Telemetry
+      document.getElementById('stat-thrust').textContent = `${crownThrustKN.toLocaleString()} kN`;
+      document.getElementById('stat-ecc').textContent = `${Math.round(maxEccentricity * 100)}%`;
+      document.getElementById('stat-wind').textContent = `${Math.round(Math.abs(windDragKN))} kN`;
+
+      const badge = document.getElementById('stability-badge');
+      const dot = document.getElementById('status-dot');
+      let thrustColor = 0x22d3ee; // Safe Cyan
+
+      if (maxEccentricity < 0.34) {
+        badge.textContent = `STABLE (FOS ${fos})`;
+        badge.className = 'text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-400 badge-pulse';
+        thrustColor = 0x22d3ee;
+      } else if (maxEccentricity < 0.68) {
+        badge.textContent = `HAUNCH STRESS (FOS ${fos})`;
+        badge.className = 'text-[10px] font-mono px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40';
+        dot.className = 'w-2 h-2 rounded-full bg-amber-400 badge-pulse';
+        thrustColor = 0xfbbf24;
+      } else {
+        badge.textContent = `HINGE CRACKING (FOS ${fos})`;
+        badge.className = 'text-[10px] font-mono px-2 py-0.5 rounded-full bg-rose-500/25 text-rose-300 border border-rose-500/50';
+        dot.className = 'w-2 h-2 rounded-full bg-rose-500 badge-pulse';
+        thrustColor = 0xf43f5e;
+      }
+
+      // Rebuild Dynamic Catenary Line of Thrust Curve
+      const curvePts = [];
+      const segments = 24;
+      for (let i = 0; i <= segments; i++) {
+        const t = i / segments; // 0 (left base) -> 0.5 (crown) -> 1 (right base)
+        const theta = Math.PI * (1 - t); // PI -> 0
+
+        // Arch ring curve
+        const crownDrop = (100 - state.deadLoadPct) * 0.0025;
+        const rLocal = midR - Math.sin(theta) * crownDrop;
+        const xBase = Math.cos(theta) * rLocal + Math.sin(theta) * lateralShiftMeters * 0.85;
+        const yBase = springY + Math.sin(theta) * rLocal;
+        curvePts.push(new THREE.Vector3(xBase + quakeOffsetX, yBase, 1.78 + quakeOffsetZ));
+      }
+
+      // Anchor down into Left & Right Piers
+      const pierSplay = 0.38 + (100 / Math.max(30, state.deadLoadPct)) * 0.25;
+      curvePts.unshift(new THREE.Vector3(-2.3 - pierSplay + lateralShiftMeters * 0.4 + quakeOffsetX, 0.5, 1.78 + quakeOffsetZ));
+      curvePts.push(new THREE.Vector3(2.3 + pierSplay + lateralShiftMeters * 0.4 + quakeOffsetX, 0.5, 1.78 + quakeOffsetZ));
+
+      const updatedCurve = new THREE.CatmullRomCurve3(curvePts);
+      thrustLineMesh.geometry.dispose();
+      thrustLineMesh.geometry = new THREE.TubeGeometry(updatedCurve, 48, 0.085, 12, false);
+      thrustLineMesh.material.color.setHex(thrustColor);
+
+      // Update Point Force Vector Arrow orientation & length
+      const arrowDir = new THREE.Vector3(Math.sin(pointRad), -Math.cos(pointRad), 0).normalize();
+      const arrowLen = 1.4 + (state.pointForceKN / 1500) * 2.8;
+      const crownTarget = new THREE.Vector3(quakeOffsetX, springY + archR + archThick + 0.25, 1.85 + quakeOffsetZ);
+      pointForceArrow.position.copy(crownTarget).addScaledVector(arrowDir, -arrowLen);
+      pointForceArrow.setDirection(arrowDir);
+      pointForceArrow.setLength(arrowLen, 0.5, 0.32);
+      pointForceArrow.visible = state.showVectors && state.pointForceKN > 0;
+
+      // Update Pier Reaction Vectors
+      const thrustSpread = Math.min(0.68, 0.24 + (100 / Math.max(25, state.deadLoadPct)) * 0.18 + Math.abs(lateralShiftMeters) * 0.2);
+      leftReactionArrow.position.set(-2.35 + quakeOffsetX, 3.6, 1.85 + quakeOffsetZ);
+      leftReactionArrow.setDirection(new THREE.Vector3(-thrustSpread, -1, 0).normalize());
+      leftReactionArrow.visible = state.showVectors;
+
+      rightReactionArrow.position.set(2.35 + quakeOffsetX, 3.6, 1.85 + quakeOffsetZ);
+      rightReactionArrow.setDirection(new THREE.Vector3(thrustSpread, -1, 0).normalize());
+      rightReactionArrow.visible = state.showVectors;
+
+      // Update Wind Arrow
+      const wDir = new THREE.Vector3(Math.sin(windRad), 0, -Math.cos(windRad)).normalize();
+      windDirectionArrow.setDirection(wDir);
+      windDirectionArrow.setLength(1.5 + (state.windSpeedKmh / 160) * 3.0, 0.5, 0.32);
+      windDirectionArrow.visible = state.showVectors && state.windSpeedKmh > 0;
+
+      // Highlight masonry stress hotspots on central arch voussoirs if eccentric or damaged
+      centralBayMeshes.voussoirs.forEach((vObj, idx) => {
+        if (vObj.mesh.userData.componentKey === state.selectedComponentKey) return;
+        const isHaunch = (idx === 2 || idx === 3 || idx === 7 || idx === 8);
+        if ((maxEccentricity > 0.62 || state.damageAccumulated > 0.35) && isHaunch) {
+          vObj.mesh.material = crackStressMat;
+          // Subtle seismic displacement on damaged voussoirs
+          const drop = state.damageAccumulated * 0.08 * (idx % 2 === 0 ? 1 : -1);
+          vObj.mesh.position.y = vObj.basePos.y - Math.abs(drop);
+        } else {
+          vObj.mesh.material = vObj.mesh.userData.baseMaterial;
+          vObj.mesh.position.y = vObj.basePos.y;
+        }
+      });
+
+      // Layer visibility
+      thrustLineMesh.visible = state.showThrust;
+      middleThirdInnerLine.visible = state.showThrust;
+      middleThirdOuterLine.visible = state.showThrust;
+      windGroup.visible = state.showWind && state.windSpeedKmh > 0;
+      peopleGroup.visible = state.showPeople;
+    }
+
+    // --- ANIMATE WIND STREAMLINES & WALKING SCALE FIGURES ---
+    function updateEnvironmentAnimations(dt) {
+      // 1. Wind Streamlines
+      if (state.showWind && state.windSpeedKmh > 0) {
+        const wRad = (state.windAngleDeg * Math.PI) / 180;
+        const wSpeed = (state.windSpeedKmh / 45) * 9.5;
+        const dirX = Math.sin(wRad);
+        const dirZ = -Math.cos(wRad);
+
+        windParticles.forEach((streak) => {
+          const ud = streak.userData;
+          const travel = ((state.simTime * wSpeed * ud.speedMult + ud.offset) % 32) - 16;
+
+          const px = ud.baseX + dirX * travel;
+          const pz = dirZ * travel;
+          // Slight Venturi acceleration & upward deflection when passing through open arch
+          const nearArch = Math.abs(pz) < 3.5;
+          const py = ud.baseY + (nearArch ? Math.sin(travel * 0.8) * 0.22 : 0);
+
+          streak.position.set(px, py, pz);
+          streak.rotation.y = wRad;
+          streak.scale.z = 0.6 + (state.windSpeedKmh / 100) * 1.4;
+        });
+      }
+
+      // 2. Human Figures Walking Through Ground-Level Arcades
+      if (state.showPeople) {
+        scalePeople.forEach((person) => {
+          const ud = person.userData;
+          person.position.z += ud.dir * ud.walkSpeed * dt;
+
+          // Loop pedestrian path seamlessly between exterior plaza (+12m) and interior ambulatory (-10m)
+          if (ud.dir === -1 && person.position.z < -10) {
+            person.position.z = 12;
+          } else if (ud.dir === 1 && person.position.z > 12) {
+            person.position.z = -10;
+          }
+
+          // Natural walking leg swing & subtle vertical bob
+          const stride = Math.sin(state.simTime * 5.2 * ud.walkSpeed + ud.phase);
+          ud.leftLeg.rotation.x = stride * 0.48;
+          ud.rightLeg.rotation.x = -stride * 0.48;
+          person.position.y = 0.45 + Math.abs(Math.cos(state.simTime * 5.2 * ud.walkSpeed + ud.phase)) * 0.035;
+        });
+      }
+    }
+
+    // --- CAMERA SMOOTH TRANSITION SYSTEM ---
+    let targetCamPos = null;
+    let targetLookAt = null;
+
+    function setCameraPreset(preset) {
+      // Update active pill styling
+      document.querySelectorAll('.cam-btn').forEach(btn => {
+        btn.className = 'cam-btn px-2.5 py-1.5 rounded-xl text-xs font-medium text-slate-300 hover:bg-slate-800/80 transition whitespace-nowrap';
+      });
+      const activeBtn = document.getElementById(`cam-${preset}`);
+      if (activeBtn) {
+        activeBtn.className = 'cam-btn px-2.5 py-1.5 rounded-xl text-xs font-medium bg-amber-500/25 text-amber-200 border border-amber-400/40 transition whitespace-nowrap';
+      }
+
+      switch (preset) {
+        case 'full':
+          targetCamPos = new THREE.Vector3(16, 13, 30);
+          targetLookAt = new THREE.Vector3(0, 9.5, 0);
+          showToast('Camera: Full 3-Tier Arcade Façade');
+          break;
+        case 'keystone':
+          targetCamPos = new THREE.Vector3(0.4, 8.6, 5.2);
+          targetLookAt = new THREE.Vector3(0, 8.35, 1.2);
+          selectComponentByKey('keystone');
+          showToast('Deep Zoom: Central Keystone & Radial Voussoirs');
+          break;
+        case 'pier':
+          targetCamPos = new THREE.Vector3(-4.8, 5.4, 6.2);
+          targetLookAt = new THREE.Vector3(-2.3, 4.9, 0.8);
+          selectComponentByKey('springer');
+          showToast('Camera: Pier, Impost Capital & Springer Bearing');
+          break;
+        case 'thrust':
+          targetCamPos = new THREE.Vector3(0, 5.2, 13.5);
+          targetLookAt = new THREE.Vector3(0, 4.8, 0.5);
+          showToast('Camera: Line of Thrust & Human Scale Comparison');
+          break;
+      }
+    }
+
+    // --- COMPONENT SELECTION & HOVER RAYCASTING ---
+    function selectComponentByKey(key) {
+      state.selectedComponentKey = key;
+      const info = COMPONENT_INFO[key];
+      if (!info) return;
+
+      document.getElementById('comp-category').textContent = info.category;
+      document.getElementById('comp-title').textContent = info.title;
+      document.getElementById('comp-latin').textContent = info.latin;
+      document.getElementById('comp-desc').textContent = info.desc;
+      document.getElementById('comp-stress').textContent = info.stress;
+      document.getElementById('comp-material').textContent = info.material;
+      document.getElementById('comp-joinery').textContent = info.joinery;
+
+      // Highlight matching structural elements on central bay for clarity
+      interactiveMeshes.forEach(mesh => {
+        if (mesh.userData.componentKey === key && Math.abs(mesh.position.x) < 4.2 && mesh.position.y < 10.2) {
+          mesh.material = travertineHighlightMat;
+        } else {
+          mesh.material = mesh.userData.baseMaterial;
+        }
+      });
+    }
+
+    function onPointerMove(event) {
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+
+      raycaster.setFromCamera(pointer, camera);
+      const intersects = raycaster.intersectObjects(interactiveMeshes, false);
+
+      if (intersects.length > 0) {
+        renderer.domElement.style.cursor = 'pointer';
+        hoveredComponentKey = intersects[0].object.userData.componentKey;
+      } else {
+        renderer.domElement.style.cursor = 'grab';
+        hoveredComponentKey = null;
+      }
+    }
+
+    function onPointerDown(event) {
+      if (event.button !== 0) return;
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+
+      raycaster.setFromCamera(pointer, camera);
+      const intersects = raycaster.intersectObjects(interactiveMeshes, false);
+      if (intersects.length > 0) {
+        const key = intersects[0].object.userData.componentKey;
+        if (key) {
+          selectComponentByKey(key);
+        }
+      }
+    }
+
+    // --- UI EVENT BINDINGS & SIMULATION CONTROLS ---
+    function bindUIControls() {
+      // Attic & Upper Tiers Dead Load
+      const sDead = document.getElementById('slider-deadload');
+      sDead.addEventListener('input', (e) => {
+        state.deadLoadPct = parseInt(e.target.value, 10);
+        document.getElementById('val-deadload').textContent = `${state.deadLoadPct}%`;
+      });
+
+      // Applied Point Force
+      const sForce = document.getElementById('slider-pointforce');
+      sForce.addEventListener('input', (e) => {
+        state.pointForceKN = parseInt(e.target.value, 10);
+        document.getElementById('val-pointforce').textContent = `${state.pointForceKN} kN`;
+      });
+
+      // Force Angle
+      const sAngle = document.getElementById('slider-pointangle');
+      sAngle.addEventListener('input', (e) => {
+        state.pointAngleDeg = parseInt(e.target.value, 10);
+        const dirText = state.pointAngleDeg === 0 ? ' (Vertical)' : (state.pointAngleDeg > 0 ? ' (Right)' : ' (Left)');
+        document.getElementById('val-pointangle').textContent = `${state.pointAngleDeg}°${dirText}`;
+      });
+
+      // Wind Speed
+      const sWind = document.getElementById('slider-windspeed');
+      sWind.addEventListener('input', (e) => {
+        state.windSpeedKmh = parseInt(e.target.value, 10);
+        document.getElementById('val-windspeed').textContent = `${state.windSpeedKmh} km/h`;
+      });
+
+      // Wind Angle
+      const sWindAng = document.getElementById('slider-windangle');
+      sWindAng.addEventListener('input', (e) => {
+        state.windAngleDeg = parseInt(e.target.value, 10);
+        document.getElementById('val-windangle').textContent = `${state.windAngleDeg}°`;
+      });
+
+      // Earthquake Magnitude
+      const sQuake = document.getElementById('slider-quake-mag');
+      sQuake.addEventListener('input', (e) => {
+        state.quakeMagnitude = parseFloat(e.target.value);
+        document.getElementById('val-quake-mag').textContent = `${state.quakeMagnitude.toFixed(1)} Mw`;
+      });
+
+      // Layer Checkboxes
+      document.getElementById('chk-thrust').addEventListener('change', (e) => state.showThrust = e.target.checked);
+      document.getElementById('chk-vectors').addEventListener('change', (e) => state.showVectors = e.target.checked);
+      document.getElementById('chk-wind').addEventListener('change', (e) => state.showWind = e.target.checked);
+      document.getElementById('chk-people').addEventListener('change', (e) => state.showPeople = e.target.checked);
+    }
+
+    function toggleEarthquake() {
+      state.quakeActive = !state.quakeActive;
+      const btn = document.getElementById('btn-quake-toggle');
+      if (state.quakeActive) {
+        btn.textContent = 'ACTIVE';
+        btn.className = 'px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-rose-600 text-white border border-rose-400 shadow animate-pulse';
+        showToast(`Seismic Simulation Active (${state.quakeMagnitude.toFixed(1)} Mw)`);
+      } else {
+        btn.textContent = 'OFF';
+        btn.className = 'px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-800 text-slate-300 border border-slate-600 hover:border-amber-400 transition';
+        if (arcadeGroup) {
+          arcadeGroup.position.set(0, 0, 0);
+          arcadeGroup.rotation.set(0, 0, 0);
+        }
+      }
+    }
+
+    function triggerHistoricalQuake(year) {
+      state.quakeMagnitude = 7.0;
+      document.getElementById('slider-quake-mag').value = '7.0';
+      document.getElementById('val-quake-mag').textContent = '7.0 Mw';
+      if (!state.quakeActive) toggleEarthquake();
+      showToast(`Simulating ${year} AD Apennine Earthquake (7.0 Mw)`);
+    }
+
+    function resetStructure() {
+      state.damageAccumulated = 0;
+      state.quakeActive = false;
+      state.deadLoadPct = 100;
+      state.pointForceKN = 250;
+      state.pointAngleDeg = 0;
+      state.windSpeedKmh = 45;
+
+      document.getElementById('slider-deadload').value = '100';
+      document.getElementById('val-deadload').textContent = '100%';
+      document.getElementById('slider-pointforce').value = '250';
+      document.getElementById('val-pointforce').textContent = '250 kN';
+      document.getElementById('slider-pointangle').value = '0';
+      document.getElementById('val-pointangle').textContent = '0° (Vertical)';
+      document.getElementById('slider-windspeed').value = '45';
+      document.getElementById('val-windspeed').textContent = '45 km/h';
+
+      const btn = document.getElementById('btn-quake-toggle');
+      btn.textContent = 'OFF';
+      btn.className = 'px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-800 text-slate-300 border border-slate-600';
+
+      if (arcadeGroup) {
+        arcadeGroup.position.set(0, 0, 0);
+        arcadeGroup.rotation.set(0, 0, 0);
+      }
+      selectComponentByKey(state.selectedComponentKey);
+      showToast('Travertine Masonry & Loads Restored');
+    }
+
+    function setSimulationPlaying(play) {
+      state.playing = play;
+      const bPlay = document.getElementById('btn-play');
+      const bPause = document.getElementById('btn-pause');
+      if (play) {
+        bPlay.className = 'px-3 py-1.5 rounded-xl bg-amber-500 text-slate-950 font-semibold text-xs flex items-center gap-1.5 hover:bg-amber-400 transition shadow';
+        bPause.className = 'px-3 py-1.5 rounded-xl bg-slate-800 text-slate-200 font-medium text-xs flex items-center gap-1.5 hover:bg-slate-700 border border-slate-700 transition';
+      } else {
+        bPause.className = 'px-3 py-1.5 rounded-xl bg-amber-500 text-slate-950 font-semibold text-xs flex items-center gap-1.5 hover:bg-amber-400 transition shadow';
+        bPlay.className = 'px-3 py-1.5 rounded-xl bg-slate-800 text-slate-200 font-medium text-xs flex items-center gap-1.5 hover:bg-slate-700 border border-slate-700 transition';
+      }
+    }
+
+    function stepSimulationFrame() {
+      setSimulationPlaying(false);
+      const stepDt = 0.05 * state.speed;
+      state.simTime += stepDt;
+      updateStructuralPhysics(stepDt);
+      updateEnvironmentAnimations(stepDt);
+    }
+
+    function setSimSpeed(spd) {
+      state.speed = spd;
+      document.querySelectorAll('.spd-btn').forEach(btn => {
+        if (parseFloat(btn.dataset.spd) === spd) {
+          btn.className = 'spd-btn px-2 py-1 rounded-lg text-[11px] font-mono bg-amber-500/25 text-amber-300 border border-amber-400/40';
+        } else {
+          btn.className = 'spd-btn px-2 py-1 rounded-lg text-[11px] font-mono text-slate-300 hover:bg-slate-800';
+        }
+      });
+    }
+
+    function toggleLeftPanel() {
+      const body = document.getElementById('controls-body');
+      const chev = document.getElementById('left-chevron');
+      body.classList.toggle('hidden');
+      chev.classList.toggle('rotate-180');
+    }
+
+    // --- KNOWLEDGE HUB MODAL & EXPLORABLE MODERN ARCHES ---
+    function toggleKnowledgeModal() {
+      const modal = document.getElementById('knowledge-modal');
+      if (modal.classList.contains('hidden')) {
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      } else {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+    }
+
+    function switchModalTab(tabId) {
+      ['history', 'videos', 'modern'].forEach(id => {
+        const tabBtn = document.getElementById(`tab-${id}`);
+        const contentEl = document.getElementById(`content-${id}`);
+        if (id === tabId) {
+          tabBtn.className = 'modal-tab px-4 py-2.5 text-xs font-semibold border-b-2 border-amber-400 text-amber-300 whitespace-nowrap';
+          contentEl.classList.remove('hidden');
+        } else {
+          tabBtn.className = 'modal-tab px-4 py-2.5 text-xs font-semibold border-b-2 border-transparent text-slate-400 hover:text-slate-200 whitespace-nowrap';
+          contentEl.classList.add('hidden');
+        }
+      });
+    }
+
+    function renderModernArches(filterType = 'all') {
+      const grid = document.getElementById('modern-arches-grid');
+      grid.innerHTML = '';
+
+      const filtered = filterType === 'all'
+        ? MODERN_ARCHES
+        : MODERN_ARCHES.filter(item => item.type === filterType);
+
+      filtered.forEach(arch => {
+        const card = document.createElement('div');
+        card.className = 'p-4 rounded-2xl bg-slate-900/90 border border-slate-700/80 hover:border-amber-400/50 transition flex flex-col justify-between space-y-3';
+        card.innerHTML = `
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-amber-500/20 text-amber-300">${arch.badge}</span>
+              <span class="text-[10px] font-mono text-slate-400">${arch.span.split('•')[0]}</span>
+            </div>
+            <h4 class="font-serif text-sm font-bold text-travertine">${arch.name}</h4>
+            <div class="text-[11px] text-slate-400">${arch.location}</div>
+            <p class="text-[11px] text-slate-300 leading-relaxed pt-1">${arch.mechanics}</p>
+          </div>
+          <div class="pt-2 border-t border-slate-800 flex items-center justify-between text-[11px]">
+            <span class="font-mono text-cyan-300 text-[10px]">${arch.span}</span>
+            <a href="${arch.url}" target="_blank" rel="noopener noreferrer" class="text-amber-300 hover:text-amber-200 font-semibold flex items-center gap-1">
+              <span>Explore</span>
+              <span>↗</span>
+            </a>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    function filterModernArches(type) {
+      document.querySelectorAll('.arch-flt').forEach(btn => {
+        btn.className = 'arch-flt px-2.5 py-1 rounded-lg text-[11px] font-medium bg-slate-800 text-slate-300';
+      });
+      event.target.className = 'arch-flt px-2.5 py-1 rounded-lg text-[11px] font-medium bg-amber-500/25 text-amber-200 border border-amber-400/40';
+      renderModernArches(type);
+    }
+
+    let toastTimeout = null;
+    function showToast(msg) {
+      const box = document.getElementById('toast-box');
+      const txt = document.getElementById('toast-msg');
+      txt.textContent = msg;
+      box.classList.remove('opacity-0');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        box.classList.add('opacity-0');
+      }, 2600);
+    }
+
+    function onWindowResize() {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    }
+
+    // --- MAIN ANIMATION LOOP ---
+    let lastTime = performance.now();
+
+    function animate() {
+      requestAnimationFrame(animate);
+
+      const now = performance.now();
+      const rawDt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+
+      const dt = state.playing ? rawDt * state.speed : 0;
+      state.simTime += dt;
+
+      // Smooth camera interpolation for presets
+      if (targetCamPos && targetLookAt) {
+        camera.position.lerp(targetCamPos, 0.08);
+        controls.target.lerp(targetLookAt, 0.08);
+        if (camera.position.distanceTo(targetCamPos) < 0.08) {
+          targetCamPos = null;
+          targetLookAt = null;
+        }
+      }
+
+      updateStructuralPhysics(dt);
+      if (state.playing) {
+        updateEnvironmentAnimations(dt);
+      }
+
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    // Start after window load
+    window.onload = function () {
+      initThree();
+      bindUIControls();
+      renderModernArches('all');
+      animate();
+    };
+  </script>
+</body>
+</html>

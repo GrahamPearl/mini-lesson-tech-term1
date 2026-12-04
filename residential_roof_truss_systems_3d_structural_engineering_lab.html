@@ -1,0 +1,2052 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Residential Roof Truss Systems — 3D Structural Engineering Lab</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Playfair Display, Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet" />
+  <!-- Three.js & OrbitControls (r128) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            serif: ['Playfair Display', 'serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            obsidian: '#0f0e0c',
+            charcoal: '#181613',
+            brass: '#d4a857',
+            ivory: '#e8dfd1',
+            terracotta: '#c85a32',
+            steelBlue: '#4895ef',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #0f0e0c;
+      color: #e8dfd1;
+      font-family: 'Inter', sans-serif;
+    }
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+    }
+    /* Custom Scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(24, 22, 19, 0.5);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(212, 168, 87, 0.4);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(212, 168, 87, 0.75);
+    }
+    /* Range Sliders */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: rgba(62, 56, 48, 0.85);
+      height: 6px;
+      border-radius: 9999px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #d4a857;
+      cursor: pointer;
+      border: 2px solid #0f0e0c;
+      box-shadow: 0 0 8px rgba(212, 168, 87, 0.65);
+      transition: transform 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+    }
+    .glass-panel {
+      background: rgba(24, 22, 19, 0.86);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(232, 223, 209, 0.14);
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.65);
+    }
+    .badge-pulse {
+      animation: pulseGlow 2s infinite;
+    }
+    @keyframes pulseGlow {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.5; }
+    }
+  </style>
+</head>
+<body>
+  <!-- 3D Viewport -->
+  <div id="canvas-container"></div>
+
+  <!-- Top Navigation & Camera Presets Bar -->
+  <header class="fixed top-3 left-3 right-3 z-20 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+    <!-- Title Card -->
+    <div class="glass-panel rounded-2xl px-4 py-2.5 flex items-center gap-3 pointer-events-auto">
+      <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-500/20 to-yellow-700/15 border border-brass/40 flex items-center justify-center text-brass shrink-0">
+        <!-- Roof Truss SVG Icon -->
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M2 16L12 5l10 11M4 16h16M12 5v11M12 16l-4-5.5M12 16l4-5.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div>
+        <div class="flex items-center gap-2">
+          <h1 class="font-serif text-sm sm:text-base font-bold tracking-wide text-ivory">Timber Roof Truss Lab</h1>
+          <span id="header-truss-badge" class="hidden md:inline-block text-[10px] font-mono uppercase px-2 py-0.5 rounded-full bg-amber-500/15 text-brass border border-brass/30">King Post System</span>
+        </div>
+        <p class="text-[11px] text-stone-400">Pitch Geometry, Tie-Beam Tension &amp; Dynamic Weather Loads</p>
+      </div>
+    </div>
+
+    <!-- Camera Presets & Educational Hub Button -->
+    <div class="flex flex-wrap items-center gap-1.5 pointer-events-auto">
+      <div class="glass-panel rounded-2xl p-1 flex items-center gap-1 overflow-x-auto max-w-[95vw]">
+        <button onclick="setCameraPreset('full')" id="cam-full" class="cam-btn px-2.5 py-1.5 rounded-xl text-xs font-medium bg-amber-500/25 text-amber-200 border border-brass/40 transition whitespace-nowrap">
+          Full House Bay
+        </button>
+        <button onclick="setCameraPreset('post')" id="cam-post" class="cam-btn px-2.5 py-1.5 rounded-xl text-xs font-medium text-stone-300 hover:bg-stone-800/80 transition whitespace-nowrap">
+          Zoom: Post &amp; Tie Node
+        </button>
+        <button onclick="setCameraPreset('heel')" id="cam-heel" class="cam-btn px-2.5 py-1.5 rounded-xl text-xs font-medium text-stone-300 hover:bg-stone-800/80 transition whitespace-nowrap">
+          Heel Joint &amp; Wall Plate
+        </button>
+        <button onclick="setCameraPreset('roof')" id="cam-roof" class="cam-btn px-2.5 py-1.5 rounded-xl text-xs font-medium text-stone-300 hover:bg-stone-800/80 transition whitespace-nowrap">
+          Roof Deck &amp; Purlins
+        </button>
+      </div>
+
+      <button onclick="toggleKnowledgeModal()" class="glass-panel hover:border-brass/60 rounded-2xl px-3.5 py-2 text-xs font-semibold text-brass flex items-center gap-2 transition shadow-lg">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
+        </svg>
+        <span>Sources, Videos &amp; Roof Materials</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Left Panel: Truss Geometry, Spacing & Dynamic Force Controls -->
+  <aside id="controls-panel" class="fixed top-20 left-3 z-20 w-80 max-w-[calc(100vw-1.5rem)] max-h-[calc(100vh-11rem)] flex flex-col glass-panel rounded-2xl transition-all duration-300">
+    <div class="px-4 py-3 border-b border-stone-700/60 flex items-center justify-between">
+      <div class="flex items-center gap-2">
+        <span class="w-2 h-2 rounded-full bg-emerald-400 badge-pulse" id="status-dot"></span>
+        <h2 class="text-xs font-semibold uppercase tracking-wider text-ivory">Truss &amp; Load Controls</h2>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <span id="stability-badge" class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">SAFE (L/540)</span>
+        <button onclick="toggleLeftPanel()" class="p-1 text-stone-400 hover:text-white rounded-lg" title="Collapse/Expand">
+          <svg id="left-chevron" class="w-4 h-4 transition-transform" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <div id="controls-body" class="p-4 space-y-3.5 overflow-y-auto text-xs">
+      <!-- Switchable Truss Typology: King Post vs Queen Post -->
+      <div>
+        <div class="text-[10px] font-semibold uppercase tracking-wider text-stone-400 mb-1.5">1. Truss Structural System</div>
+        <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-stone-950/80 border border-stone-800">
+          <button id="btn-type-king" onclick="setTrussType('king')" class="py-1.5 px-2 rounded-lg text-xs font-semibold bg-amber-500/25 text-brass border border-brass/40 transition">
+            King Post (7.2m)
+          </button>
+          <button id="btn-type-queen" onclick="setTrussType('queen')" class="py-1.5 px-2 rounded-lg text-xs font-medium text-stone-300 hover:bg-stone-800 transition">
+            Queen Post (10.4m)
+          </button>
+        </div>
+      </div>
+
+      <!-- Live Engineering Telemetry Readout -->
+      <div class="grid grid-cols-3 gap-2 p-2.5 rounded-xl bg-stone-950/85 border border-stone-800">
+        <div>
+          <div class="text-[10px] text-stone-400">Tie Tension</div>
+          <div id="stat-tension" class="font-mono text-xs font-semibold text-steelBlue">18.4 kN</div>
+        </div>
+        <div>
+          <div class="text-[10px] text-stone-400">Rafter Comp.</div>
+          <div id="stat-comp" class="font-mono text-xs font-semibold text-terracotta">21.6 kN</div>
+        </div>
+        <div>
+          <div class="text-[10px] text-stone-400">Deflection</div>
+          <div id="stat-deflect" class="font-mono text-xs font-semibold text-emerald-300">6.2 mm</div>
+        </div>
+      </div>
+
+      <!-- 2. Roof Pitch Angle Slider -->
+      <div class="space-y-1">
+        <div class="flex justify-between items-center">
+          <label class="font-medium text-stone-200 flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-brass"></span>
+            Roof Pitch Angle (θ)
+          </label>
+          <span id="val-pitch" class="font-mono text-brass font-semibold">30° (7:12)</span>
+        </div>
+        <input type="range" id="slider-pitch" min="15" max="55" step="1" value="30" class="w-full" />
+        <p class="text-[10px] text-stone-400 leading-tight">Shallow pitches multiply horizontal tie-beam tension ($T \propto \cot\theta$); steep pitches shed snow but catch lateral wind.</p>
+      </div>
+
+      <!-- 3. Truss Spacing On-Center (OC) -->
+      <div class="space-y-1 pt-2 border-t border-stone-800/80">
+        <div class="flex justify-between items-center">
+          <label class="font-medium text-stone-200 flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            Truss Spacing (On-Center)
+          </label>
+          <span id="val-spacing" class="font-mono text-emerald-300 font-semibold">600 mm (24")</span>
+        </div>
+        <input type="range" id="slider-spacing" min="400" max="1200" step="200" value="600" class="w-full" />
+        <p class="text-[10px] text-stone-400 leading-tight">Wider spacing increases tributary roof area per truss and purlin bending between trusses.</p>
+      </div>
+
+      <!-- 4. External Load Intensity & Angle -->
+      <div class="pt-2 border-t border-stone-800/80 space-y-2">
+        <div class="flex justify-between items-center">
+          <label class="font-medium text-stone-200 flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-terracotta"></span>
+            Applied Surface Load
+          </label>
+          <span id="val-load" class="font-mono text-terracotta font-semibold">1.8 kN/m²</span>
+        </div>
+        <input type="range" id="slider-load" min="0.5" max="6.5" step="0.1" value="1.8" class="w-full" />
+
+        <div class="flex justify-between items-center">
+          <label class="font-medium text-stone-300">Force Vector Angle</label>
+          <span id="val-force-angle" class="font-mono text-terracotta font-semibold">0° (Gravity)</span>
+        </div>
+        <input type="range" id="slider-force-angle" min="-55" max="55" step="1" value="0" class="w-full" />
+      </div>
+
+      <!-- 5. Weather, Storm & Seismic Environment Simulator -->
+      <div class="pt-2 border-t border-stone-800/80 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="font-semibold text-brass">Environment &amp; Storm Scenario</span>
+          <button onclick="resetSimulation()" class="text-[10px] px-2 py-0.5 rounded bg-stone-800 hover:bg-stone-700 text-stone-300 border border-stone-700 transition">Reset</button>
+        </div>
+
+        <div class="grid grid-cols-2 gap-1.5">
+          <button onclick="applyWeatherPreset('calm')" id="env-calm" class="env-btn py-1.5 px-2 rounded-lg text-[11px] font-semibold bg-amber-500/25 text-brass border border-brass/40 transition">
+            ☀ Calm / Dead Load
+          </button>
+          <button onclick="applyWeatherPreset('snow')" id="env-snow" class="env-btn py-1.5 px-2 rounded-lg text-[11px] font-medium bg-stone-900 hover:bg-stone-800 text-stone-300 border border-stone-700 transition">
+            ❄ Heavy Snowpack
+          </button>
+          <button onclick="applyWeatherPreset('rain')" id="env-rain" class="env-btn py-1.5 px-2 rounded-lg text-[11px] font-medium bg-stone-900 hover:bg-stone-800 text-stone-300 border border-stone-700 transition">
+            🌧 Driving Rainstorm
+          </button>
+          <button onclick="applyWeatherPreset('wind')" id="env-wind" class="env-btn py-1.5 px-2 rounded-lg text-[11px] font-medium bg-stone-900 hover:bg-stone-800 text-stone-300 border border-stone-700 transition">
+            💨 Gale / Uplift Storm
+          </button>
+        </div>
+
+        <button onclick="applyWeatherPreset('quake')" id="env-quake" class="env-btn w-full py-1.5 px-2 rounded-lg text-[11px] font-medium bg-stone-900 hover:bg-rose-950/60 text-stone-300 border border-stone-700 transition flex items-center justify-center gap-1.5">
+          <svg class="w-3.5 h-3.5 text-terracotta" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+          <span>Simulate Earthquake (Lateral Racking)</span>
+        </button>
+
+        <!-- Wind Velocity & Snow Accumulation Fine Sliders -->
+        <div class="flex justify-between items-center pt-1">
+          <label class="text-stone-300">Wind Speed</label>
+          <span id="val-wind" class="font-mono text-sky-300 font-semibold">20 km/h</span>
+        </div>
+        <input type="range" id="slider-wind" min="0" max="180" step="5" value="20" class="w-full" />
+      </div>
+
+      <!-- Visual Layer Toggles -->
+      <div class="pt-2 border-t border-stone-800/80">
+        <div class="text-[10px] font-semibold uppercase tracking-wider text-stone-400 mb-1.5">3D Inspection Layers</div>
+        <div class="grid grid-cols-2 gap-1.5 text-[11px]">
+          <label class="flex items-center gap-2 p-1.5 rounded-lg bg-stone-900/70 border border-stone-800 cursor-pointer">
+            <input type="checkbox" id="chk-stress" checked class="accent-amber-400 rounded" />
+            <span>Stress Colors</span>
+          </label>
+          <label class="flex items-center gap-2 p-1.5 rounded-lg bg-stone-900/70 border border-stone-800 cursor-pointer">
+            <input type="checkbox" id="chk-vectors" checked class="accent-amber-400 rounded" />
+            <span>Force Vectors</span>
+          </label>
+          <label class="flex items-center gap-2 p-1.5 rounded-lg bg-stone-900/70 border border-stone-800 cursor-pointer">
+            <input type="checkbox" id="chk-roof" checked class="accent-amber-400 rounded" />
+            <span>Roof Surface</span>
+          </label>
+          <label class="flex items-center gap-2 p-1.5 rounded-lg bg-stone-900/70 border border-stone-800 cursor-pointer">
+            <input type="checkbox" id="chk-scale" checked class="accent-amber-400 rounded" />
+            <span>Scale Person</span>
+          </label>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Right Panel: Structural Component Inspector & Force Legend -->
+  <aside id="inspector-card" class="fixed top-20 right-3 z-20 w-80 max-w-[calc(100vw-1.5rem)] glass-panel rounded-2xl p-4 transition-all duration-300">
+    <!-- Color Legend Pill Bar -->
+    <div class="flex items-center justify-between gap-2 pb-2.5 mb-2.5 border-b border-stone-800 text-[10px] font-mono">
+      <span class="flex items-center gap-1.5 text-terracotta font-semibold">
+        <span class="w-2.5 h-2.5 rounded-sm bg-terracotta inline-block"></span>
+        COMPRESSION
+      </span>
+      <span class="flex items-center gap-1.5 text-steelBlue font-semibold">
+        <span class="w-2.5 h-2.5 rounded-sm bg-steelBlue inline-block"></span>
+        TENSION
+      </span>
+      <span class="flex items-center gap-1.5 text-brass font-semibold">
+        <span class="w-2.5 h-2.5 rounded-sm bg-brass inline-block"></span>
+        BEARING
+      </span>
+    </div>
+
+    <div class="flex items-start justify-between gap-2">
+      <div>
+        <span id="comp-category" class="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-500/20 text-brass border border-brass/30">Truss Web Member</span>
+        <h3 id="comp-title" class="font-serif text-base font-bold text-ivory mt-1.5">King Post (Central Vertical)</h3>
+      </div>
+      <span class="text-[10px] italic text-stone-400">Click any beam</span>
+    </div>
+
+    <p id="comp-desc" class="text-xs text-stone-300 leading-relaxed mt-2">
+      A central vertical tension member suspended from the apex of the principal rafters. Rather than pressing down on the tie beam, it holds the center of the tie beam up, preventing sag while providing a heel seat for diagonal compression struts.
+    </p>
+
+    <div class="mt-3 p-2.5 rounded-xl bg-stone-950/85 border border-stone-800 space-y-1.5 text-[11px]">
+      <div class="flex justify-between">
+        <span class="text-stone-400">Internal Force State:</span>
+        <span id="comp-stress" class="font-mono text-steelBlue font-semibold">Pure Axial Tension</span>
+      </div>
+      <div class="flex justify-between">
+        <span class="text-stone-400">Timber / Connector:</span>
+        <span id="comp-material" class="text-ivory font-medium">Douglas Fir + Steel Stirrup</span>
+      </div>
+      <div class="flex justify-between">
+        <span class="text-stone-400">Critical Failure Mode:</span>
+        <span id="comp-failure" class="text-stone-300">Tenon withdrawal under uplift</span>
+      </div>
+    </div>
+
+    <!-- Quick Component Selector -->
+    <div class="mt-3 pt-2.5 border-t border-stone-800/80">
+      <div class="text-[10px] text-stone-400 mb-1.5">Inspect Structural Components:</div>
+      <div class="flex flex-wrap gap-1">
+        <button onclick="selectComponentByKey('post')" class="px-2 py-1 rounded-md bg-stone-800/90 hover:bg-amber-500/25 hover:text-amber-200 text-[10px] text-stone-300 border border-stone-700 transition">King/Queen Post</button>
+        <button onclick="selectComponentByKey('tiebeam')" class="px-2 py-1 rounded-md bg-stone-800/90 hover:bg-amber-500/25 hover:text-amber-200 text-[10px] text-stone-300 border border-stone-700 transition">Tie Beam</button>
+        <button onclick="selectComponentByKey('rafter')" class="px-2 py-1 rounded-md bg-stone-800/90 hover:bg-amber-500/25 hover:text-amber-200 text-[10px] text-stone-300 border border-stone-700 transition">Principal Rafter</button>
+        <button onclick="selectComponentByKey('strut')" class="px-2 py-1 rounded-md bg-stone-800/90 hover:bg-amber-500/25 hover:text-amber-200 text-[10px] text-stone-300 border border-stone-700 transition">Diagonal Strut</button>
+        <button onclick="selectComponentByKey('straining')" class="px-2 py-1 rounded-md bg-stone-800/90 hover:bg-amber-500/25 hover:text-amber-200 text-[10px] text-stone-300 border border-stone-700 transition">Straining Beam</button>
+        <button onclick="selectComponentByKey('purlin')" class="px-2 py-1 rounded-md bg-stone-800/90 hover:bg-amber-500/25 hover:text-amber-200 text-[10px] text-stone-300 border border-stone-700 transition">Purlins</button>
+        <button onclick="selectComponentByKey('roofdeck')" class="px-2 py-1 rounded-md bg-stone-800/90 hover:bg-amber-500/25 hover:text-amber-200 text-[10px] text-stone-300 border border-stone-700 transition">Roof Surface</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Bottom Playback & Timeline Bar -->
+  <footer class="fixed bottom-3 left-1/2 -translate-x-1/2 z-20 w-[95vw] max-w-2xl glass-panel rounded-2xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
+    <div class="flex items-center gap-1.5">
+      <button id="btn-play" onclick="setSimulationPlaying(true)" class="px-3 py-1.5 rounded-xl bg-brass text-obsidian font-semibold text-xs flex items-center gap-1.5 hover:bg-amber-400 transition shadow">
+        <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20"><path d="M6.3 2.841A1.5 1.5 0 004 4.11V15.89a1.5 1.5 0 002.3 1.269l9.344-5.89a1.5 1.5 0 000-2.538L6.3 2.84z"/></svg>
+        <span>Continuous</span>
+      </button>
+      <button id="btn-pause" onclick="setSimulationPlaying(false)" class="px-3 py-1.5 rounded-xl bg-stone-800 text-stone-200 font-medium text-xs flex items-center gap-1.5 hover:bg-stone-700 border border-stone-700 transition">
+        <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20"><path d="M5.75 3a.75.75 0 00-.75.75v12.5c0 .414.336.75.75.75h1.5a.75.75 0 00.75-.75V3.75A.75.75 0 007.25 3h-1.5zM12.75 3a.75.75 0 00-.75.75v12.5c0 .414.336.75.75.75h1.5a.75.75 0 00.75-.75V3.75a.75.75 0 00-.75-.75h-1.5z"/></svg>
+        <span>Pause</span>
+      </button>
+      <button onclick="stepSimulationFrame()" class="p-1.5 rounded-xl bg-stone-800 text-stone-300 hover:bg-stone-700 border border-stone-700 transition" title="Step Forward">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 5l7 7-7 7M5 5l7 7-7 7"/></svg>
+      </button>
+    </div>
+
+    <!-- Speed Multiplier -->
+    <div class="flex items-center gap-1 bg-stone-950/90 p-1 rounded-xl border border-stone-800">
+      <span class="text-[10px] text-stone-400 px-1.5 font-mono">SPEED</span>
+      <button onclick="setSimSpeed(0.25)" class="spd-btn px-2 py-1 rounded-lg text-[11px] font-mono text-stone-300 hover:bg-stone-800" data-spd="0.25">0.25x</button>
+      <button onclick="setSimSpeed(0.5)" class="spd-btn px-2 py-1 rounded-lg text-[11px] font-mono text-stone-300 hover:bg-stone-800" data-spd="0.5">0.5x</button>
+      <button onclick="setSimSpeed(1)" class="spd-btn px-2 py-1 rounded-lg text-[11px] font-mono bg-amber-500/25 text-brass border border-brass/40" data-spd="1">1.0x</button>
+      <button onclick="setSimSpeed(2)" class="spd-btn px-2 py-1 rounded-lg text-[11px] font-mono text-stone-300 hover:bg-stone-800" data-spd="2">2.0x</button>
+    </div>
+
+    <div class="hidden sm:flex items-center gap-2 text-[11px] text-stone-400">
+      <span id="footer-scale-tag" class="px-2 py-0.5 rounded bg-stone-800/90 font-mono text-[10px] text-ivory">Span: 7.2m • Figure: 1.75m</span>
+      <span>Scroll Zoom • Drag Orbit</span>
+    </div>
+  </footer>
+
+  <!-- Educational Knowledge Hub Modal (Technical Sources, Videos & Modern Roof Materials) -->
+  <div id="knowledge-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-md p-3 sm:p-6">
+    <div class="glass-panel w-full max-w-5xl max-h-[88vh] rounded-3xl flex flex-col overflow-hidden border border-brass/35">
+      <div class="px-6 py-4 border-b border-stone-800 flex items-center justify-between gap-4 bg-stone-950/70">
+        <div>
+          <h2 class="font-serif text-lg sm:text-xl font-bold text-ivory">Timber Truss Engineering &amp; Modern Roofing Materials</h2>
+          <p class="text-xs text-stone-400">Authoritative structural standards, construction documentaries, and comparative roof cladding catalog</p>
+        </div>
+        <button onclick="toggleKnowledgeModal()" class="p-2 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-300 hover:text-white transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <!-- Modal Tabs -->
+      <div class="px-6 pt-3 border-b border-stone-800 flex gap-2 overflow-x-auto bg-stone-950/40">
+        <button onclick="switchModalTab('sources')" id="tab-sources" class="modal-tab px-4 py-2.5 text-xs font-semibold border-b-2 border-brass text-brass whitespace-nowrap">
+          1. Trusted Technical Sources (King &amp; Queen Posts)
+        </button>
+        <button onclick="switchModalTab('videos')" id="tab-videos" class="modal-tab px-4 py-2.5 text-xs font-semibold border-b-2 border-transparent text-stone-400 hover:text-stone-200 whitespace-nowrap">
+          2. Construction &amp; Engineering Videos
+        </button>
+        <button onclick="switchModalTab('materials')" id="tab-materials" class="modal-tab px-4 py-2.5 text-xs font-semibold border-b-2 border-transparent text-stone-400 hover:text-stone-200 whitespace-nowrap">
+          3. Modern Roof Materials &amp; Structural Systems
+        </button>
+      </div>
+
+      <!-- Modal Tab Content -->
+      <div class="p-6 overflow-y-auto space-y-6 flex-1">
+        <!-- TAB 1: TRUSTED TECHNICAL SOURCES -->
+        <div id="content-sources" class="space-y-5">
+          <div class="grid md:grid-cols-2 gap-4">
+            <div class="p-4 rounded-2xl bg-stone-900/80 border border-stone-800 space-y-2">
+              <span class="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-amber-500/20 text-brass">Triangulated Statics • Up to 8m Span</span>
+              <h3 class="font-serif text-base font-bold text-ivory">King Post Truss Mechanics</h3>
+              <p class="text-xs text-stone-300 leading-relaxed">
+                Documented by Andrea Palladio in 1570 (<em>I Quattro Libri dell'Architettura</em>), the King Post truss forms two rigid triangles. Principal rafters compress down into the tie-beam heel joints, while the central King Post hangs in pure tension from the ridge apex—supporting the tie beam's mid-span and anchoring diagonal struts that brace the mid-points of the rafters.
+              </p>
+            </div>
+            <div class="p-4 rounded-2xl bg-stone-900/80 border border-stone-800 space-y-2">
+              <span class="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-sky-500/20 text-steelBlue">Wide Clear Span • 8m to 13m+</span>
+              <h3 class="font-serif text-base font-bold text-ivory">Queen Post Truss &amp; Straining Beam</h3>
+              <p class="text-xs text-stone-300 leading-relaxed">
+                When spans exceed ~8 meters, a single King Post becomes impractically tall. Replacing it with twin vertical tension posts (Queen Posts) separated by a horizontal <strong>Straining Beam</strong> at the top and a <strong>Straining Sill</strong> along the tie beam creates a central habitable attic void while channeling compression safely out to the walls.
+              </p>
+            </div>
+          </div>
+
+          <div>
+            <h4 class="text-xs font-semibold uppercase tracking-wider text-brass mb-3">Authoritative Engineering Codes &amp; Timber Design References</h4>
+            <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              <a href="https://awc.org/standards/nds/" target="_blank" rel="noopener noreferrer" class="p-3.5 rounded-xl bg-stone-900/95 hover:bg-stone-800 border border-stone-700/80 hover:border-brass/50 transition group">
+                <div class="flex items-center justify-between text-[11px] text-brass font-semibold">
+                  <span>American Wood Council (AWC) NDS</span>
+                  <span class="group-hover:translate-x-0.5 transition">↗</span>
+                </div>
+                <p class="text-[11px] text-stone-400 mt-1">National Design Specification for Wood Construction—governing axial compression, bending, and joinery design values.</p>
+              </a>
+
+              <a href="https://www.fpl.fs.usda.gov/documnts/fplgtr/fpl_gtr282.pdf" target="_blank" rel="noopener noreferrer" class="p-3.5 rounded-xl bg-stone-900/95 hover:bg-stone-800 border border-stone-700/80 hover:border-brass/50 transition group">
+                <div class="flex items-center justify-between text-[11px] text-brass font-semibold">
+                  <span>USDA Forest Products Lab Wood Handbook</span>
+                  <span class="group-hover:translate-x-0.5 transition">↗</span>
+                </div>
+                <p class="text-[11px] text-stone-400 mt-1">Comprehensive engineering reference on structural lumber moisture behavior, deflection limits, and truss fasteners.</p>
+              </a>
+
+              <a href="https://www.sbcindustry.com/" target="_blank" rel="noopener noreferrer" class="p-3.5 rounded-xl bg-stone-900/95 hover:bg-stone-800 border border-stone-700/80 hover:border-brass/50 transition group">
+                <div class="flex items-center justify-between text-[11px] text-brass font-semibold">
+                  <span>Structural Building Components Assoc.</span>
+                  <span class="group-hover:translate-x-0.5 transition">↗</span>
+                </div>
+                <p class="text-[11px] text-stone-400 mt-1">Industry standards (BCSI) for metal-plate-connected wood trusses, temporary/permanent bracing, and wind uplift.</p>
+              </a>
+
+              <a href="https://www.tpinst.org/" target="_blank" rel="noopener noreferrer" class="p-3.5 rounded-xl bg-stone-900/95 hover:bg-stone-800 border border-stone-700/80 hover:border-brass/50 transition group">
+                <div class="flex items-center justify-between text-[11px] text-brass font-semibold">
+                  <span>Truss Plate Institute (ANSI/TPI 1)</span>
+                  <span class="group-hover:translate-x-0.5 transition">↗</span>
+                </div>
+                <p class="text-[11px] text-stone-400 mt-1">National design standard for engineered wood trusses, heel joint shear transfer, and gusset plate teeth grip.</p>
+              </a>
+
+              <a href="https://eurocodes.jrc.ec.europa.eu/EN-1995-Eurocode-5_en" target="_blank" rel="noopener noreferrer" class="p-3.5 rounded-xl bg-stone-900/95 hover:bg-stone-800 border border-stone-700/80 hover:border-brass/50 transition group">
+                <div class="flex items-center justify-between text-[11px] text-brass font-semibold">
+                  <span>Eurocode 5 (EN 1995-1-1)</span>
+                  <span class="group-hover:translate-x-0.5 transition">↗</span>
+                </div>
+                <p class="text-[11px] text-stone-400 mt-1">European structural engineering standard for timber roof trusses, snow load drift factors, and seismic ductility.</p>
+              </a>
+
+              <a href="https://www.tfguild.org/" target="_blank" rel="noopener noreferrer" class="p-3.5 rounded-xl bg-stone-900/95 hover:bg-stone-800 border border-stone-700/80 hover:border-brass/50 transition group">
+                <div class="flex items-center justify-between text-[11px] text-brass font-semibold">
+                  <span>Timber Framers Guild Engineering</span>
+                  <span class="group-hover:translate-x-0.5 transition">↗</span>
+                </div>
+                <p class="text-[11px] text-stone-400 mt-1">Technical papers on traditional mortise-and-tenon King &amp; Queen post joinery, pegged relishing, and steel tension rods.</p>
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 2: CONSTRUCTION & ENGINEERING VIDEOS -->
+        <div id="content-videos" class="hidden space-y-4">
+          <p class="text-xs text-stone-300">
+            Watch timber framing construction demonstrations and structural mechanics visualizations showing how roof trusses resist gravity, snow, and wind uplift.
+          </p>
+          <div class="grid md:grid-cols-2 gap-4">
+            <a href="https://www.youtube.com/results?search_query=King+Post+and+Queen+Post+Roof+Truss+Engineering+Explained" target="_blank" rel="noopener noreferrer" class="p-4 rounded-2xl bg-stone-900/90 hover:bg-stone-800 border border-stone-700 hover:border-brass/50 transition flex gap-4 group">
+              <div class="w-24 h-20 rounded-xl bg-gradient-to-br from-amber-500/30 to-stone-900 border border-brass/30 flex items-center justify-center shrink-0">
+                <div class="w-10 h-10 rounded-full bg-brass text-obsidian flex items-center justify-center group-hover:scale-110 transition">
+                  <svg class="w-5 h-5 ml-0.5" fill="currentColor" viewBox="0 0 20 20"><path d="M6.3 2.841A1.5 1.5 0 004 4.11V15.89a1.5 1.5 0 002.3 1.269l9.344-5.89a1.5 1.5 0 000-2.538L6.3 2.84z"/></svg>
+                </div>
+              </div>
+              <div class="space-y-1">
+                <span class="text-[10px] font-mono text-brass uppercase">Structural Mechanics • Tension vs. Compression</span>
+                <h4 class="text-sm font-bold text-ivory group-hover:text-amber-200">How King Post &amp; Queen Post Trusses Carry Roof Loads</h4>
+                <p class="text-[11px] text-stone-400">Visualizes why the central King Post is actually in tension rather than compression, and how Queen Posts open up attic space.</p>
+              </div>
+            </a>
+
+            <a href="https://www.youtube.com/results?search_query=Timber+Framing+Building+a+King+Post+Truss+Mortise+and+Tenon" target="_blank" rel="noopener noreferrer" class="p-4 rounded-2xl bg-stone-900/90 hover:bg-stone-800 border border-stone-700 hover:border-brass/50 transition flex gap-4 group">
+              <div class="w-24 h-20 rounded-xl bg-gradient-to-br from-orange-500/30 to-stone-900 border border-terracotta/30 flex items-center justify-center shrink-0">
+                <div class="w-10 h-10 rounded-full bg-terracotta text-white flex items-center justify-center group-hover:scale-110 transition">
+                  <svg class="w-5 h-5 ml-0.5" fill="currentColor" viewBox="0 0 20 20"><path d="M6.3 2.841A1.5 1.5 0 004 4.11V15.89a1.5 1.5 0 002.3 1.269l9.344-5.89a1.5 1.5 0 000-2.538L6.3 2.84z"/></svg>
+                </div>
+              </div>
+              <div class="space-y-1">
+                <span class="text-[10px] font-mono text-terracotta uppercase">Construction Process • Timber Framing</span>
+                <h4 class="text-sm font-bold text-ivory group-hover:text-amber-200">Cutting &amp; Raising Heavy Timber King Post Trusses</h4>
+                <p class="text-[11px] text-stone-400">Step-by-step layout of sloped shoulder mortises, heel joint housings, oak peg draw-boring, and crane hoisting onto wall plates.</p>
+              </div>
+            </a>
+
+            <a href="https://www.youtube.com/results?search_query=How+Modern+Roof+Trusses+Are+Manufactured+Gang+Nail+Plates" target="_blank" rel="noopener noreferrer" class="p-4 rounded-2xl bg-stone-900/90 hover:bg-stone-800 border border-stone-700 hover:border-brass/50 transition flex gap-4 group">
+              <div class="w-24 h-20 rounded-xl bg-gradient-to-br from-sky-500/30 to-stone-900 border border-steelBlue/30 flex items-center justify-center shrink-0">
+                <div class="w-10 h-10 rounded-full bg-steelBlue text-obsidian flex items-center justify-center group-hover:scale-110 transition">
+                  <svg class="w-5 h-5 ml-0.5" fill="currentColor" viewBox="0 0 20 20"><path d="M6.3 2.841A1.5 1.5 0 004 4.11V15.89a1.5 1.5 0 002.3 1.269l9.344-5.89a1.5 1.5 0 000-2.538L6.3 2.84z"/></svg>
+                </div>
+              </div>
+              <div class="space-y-1">
+                <span class="text-[10px] font-mono text-steelBlue uppercase">Modern Prefabrication • Fink &amp; Howe Trusses</span>
+                <h4 class="text-sm font-bold text-ivory group-hover:text-sky-200">Modern Engineered Wood Trusses &amp; Metal Gusset Plates</h4>
+                <p class="text-[11px] text-stone-400">Shows how automated saws and hydraulic presses embed galvanized steel tooth plates into 2×4/2×6 chords for 600mm OC residential roofs.</p>
+              </div>
+            </a>
+
+            <a href="https://www.youtube.com/results?search_query=Wind+Uplift+and+Hurricane+Ties+on+House+Roofs+Engineering" target="_blank" rel="noopener noreferrer" class="p-4 rounded-2xl bg-stone-900/90 hover:bg-stone-800 border border-stone-700 hover:border-brass/50 transition flex gap-4 group">
+              <div class="w-24 h-20 rounded-xl bg-gradient-to-br from-emerald-500/30 to-stone-900 border border-emerald-400/30 flex items-center justify-center shrink-0">
+                <div class="w-10 h-10 rounded-full bg-emerald-400 text-obsidian flex items-center justify-center group-hover:scale-110 transition">
+                  <svg class="w-5 h-5 ml-0.5" fill="currentColor" viewBox="0 0 20 20"><path d="M6.3 2.841A1.5 1.5 0 004 4.11V15.89a1.5 1.5 0 002.3 1.269l9.344-5.89a1.5 1.5 0 000-2.538L6.3 2.84z"/></svg>
+                </div>
+              </div>
+              <div class="space-y-1">
+                <span class="text-[10px] font-mono text-emerald-300 uppercase">Aerodynamics &amp; Storm Resilience</span>
+                <h4 class="text-sm font-bold text-ivory group-hover:text-emerald-200">Bernoulli Roof Uplift &amp; Continuous Load Path Ties</h4>
+                <p class="text-[11px] text-stone-400">Full-scale wind tunnel testing explaining why shallow roofs suffer high suction uplift and how hurricane clips anchor trusses to foundations.</p>
+              </div>
+            </a>
+          </div>
+        </div>
+
+        <!-- TAB 3: MODERN ROOFING MATERIALS EXPLORER -->
+        <div id="content-materials" class="hidden space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <p class="text-xs text-stone-300">Compare modern roof claddings and structural decking systems by dead weight (kg/m²), minimum roof pitch, and truss spacing requirements.</p>
+            <div class="flex gap-1.5">
+              <button onclick="filterMaterials('all')" class="mat-flt px-2.5 py-1 rounded-lg text-[11px] font-medium bg-amber-500/25 text-brass border border-brass/40">All Systems</button>
+              <button onclick="filterMaterials('lightweight')" class="mat-flt px-2.5 py-1 rounded-lg text-[11px] font-medium bg-stone-800 text-stone-300">Lightweight Metal/Comp</button>
+              <button onclick="filterMaterials('heavy')" class="mat-flt px-2.5 py-1 rounded-lg text-[11px] font-medium bg-stone-800 text-stone-300">Heavy Tile / Slate</button>
+              <button onclick="filterMaterials('structural')" class="mat-flt px-2.5 py-1 rounded-lg text-[11px] font-medium bg-stone-800 text-stone-300">Structural Framing</button>
+            </div>
+          </div>
+
+          <div id="materials-grid" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Message Box -->
+  <div id="toast-box" class="fixed bottom-20 left-1/2 -translate-x-1/2 z-40 pointer-events-none opacity-0 transition-opacity duration-300">
+    <div class="glass-panel px-4 py-2 rounded-full border border-brass/40 text-xs font-medium text-brass shadow-xl" id="toast-msg">
+      Preset Loaded
+    </div>
+  </div>
+
+  <script>
+    /**
+     * ============================================================================
+     * RESIDENTIAL ROOF TRUSS SYSTEMS (KING & QUEEN POST) — 3D STRUCTURAL LAB
+     * ============================================================================
+     * Features:
+     * 1. Parametric 3D Truss Geometry Builder:
+     *    - Dynamically rebuilds the entire multi-truss house roof bay whenever the
+     *      user changes Truss Type (King Post vs Queen Post), Roof Pitch (15°–55°),
+     *      or Truss Spacing (400mm – 1200mm OC).
+     *    - Includes masonry bearing walls, timber wall plates, tie beams, principal
+     *      rafters, King Post / Queen Posts, straining beam & sill, diagonal struts,
+     *      steel gusset/stirrup plates, longitudinal purlins, ridge board, rafters/decking,
+     *      and interlocking terracotta roof tile courses.
+     * 2. Real-Time Structural Physics & Stress Coloring:
+     *    - Computes axial tie-beam tension, rafter compression, web post/strut forces,
+     *      tributary load per truss, and mid-span deflection vs. L/360 building code limit.
+     *    - Colors structural members dynamically (Terracotta = Compression, Steel Blue = Tension)
+     *      and animates roof deflection & wind uplift flutter.
+     * 3. Environmental Particles & Scale Reference:
+     *    - Proportional 1.75m human figure standing inside/beside the structure.
+     *    - Animated Snowpack layer accumulating on the roof deck + falling snowflakes.
+     *    - Animated Raindrops + roof slope runoff streaks.
+     *    - Aerodynamic Wind Streamlines showing Bernoulli suction uplift over the ridge.
+     */
+
+    // --- GLOBAL SIMULATION STATE ---
+    const state = {
+      playing: true,
+      speed: 1.0,
+      simTime: 0,
+      trussType: 'king',       // 'king' (7.2m span) or 'queen' (10.4m span)
+      pitchDeg: 30,            // 15° to 55°
+      spacingMm: 600,          // 400mm to 1200mm OC
+      surfaceLoadKNm2: 1.8,    // Applied gravity/live surface load (kN/m²)
+      forceAngleDeg: 0,        // -55° to +55° external load vector angle
+      windSpeedKmh: 20,        // 0 to 180 km/h
+      weatherMode: 'calm',     // 'calm' | 'snow' | 'rain' | 'wind' | 'quake'
+      snowDepthM: 0.0,         // Visible accumulating snow depth (0 to 0.35m)
+      showStressColors: true,
+      showVectors: true,
+      showRoofSurface: true,
+      showScalePerson: true,
+      selectedComponentKey: 'post'
+    };
+
+    // --- STRUCTURAL COMPONENT ENCYCLOPEDIA ---
+    const COMPONENT_INFO = {
+      post: {
+        category: 'Truss Web • Vertical Tension',
+        title: 'King Post / Queen Posts',
+        desc: 'Vertical tension members suspended from the upper rafter/straining nodes. They hold up the middle of the horizontal tie beam to prevent sagging and provide firm bottom seats for the diagonal struts.',
+        stress: 'Pure Axial Tension (Blue)',
+        material: 'Douglas Fir + Steel Stirrup Strap',
+        failure: 'Bottom tenon withdrawal under severe wind uplift'
+      },
+      tiebeam: {
+        category: 'Bottom Chord • Primary Tension',
+        title: 'Tie Beam (Bottom Chord)',
+        desc: 'The continuous horizontal beam spanning between the bearing walls. It acts like a bowstring tying the feet of the rafters together so outward roof thrust cannot push the house walls apart.',
+        stress: 'High Horizontal Tension (Blue)',
+        material: 'Solid Structural Timber / Glulam',
+        failure: 'Heel-joint shear split at shallow roof pitches'
+      },
+      rafter: {
+        category: 'Top Chord • Compression & Bending',
+        title: 'Principal Rafters',
+        desc: 'Inclined structural beams supporting the purlins and roof deck. They carry roof loads in combined axial compression and bending down to the heel joints over the exterior walls.',
+        stress: 'Axial Compression + Bending (Red)',
+        material: 'Graded Structural Softwood / Oak',
+        failure: 'Mid-span flexural buckling if struts are omitted'
+      },
+      strut: {
+        category: 'Web Brace • Inclined Compression',
+        title: 'Diagonal Struts / Braces',
+        desc: 'Angled compression members wedged between the base of the King/Queen post and the midpoint of the principal rafters. They halve the unbraced rafter span and channel load back to the post.',
+        stress: 'Axial Compression (Red)',
+        material: 'Mortised Timber Struts',
+        failure: 'End-grain crushing at steep strut angles'
+      },
+      straining: {
+        category: 'Queen Post Top Horizontal',
+        title: 'Straining Beam & Straining Sill',
+        desc: 'Used in wide-span Queen Post trusses: the upper Straining Beam resists inward horizontal compression between the tops of the two Queen Posts, creating an open rectangular attic space.',
+        stress: 'Horizontal Compression (Red)',
+        material: 'Heavy Timber + Steel Gusset Plates',
+        failure: 'Lateral buckling without purlin restraint'
+      },
+      purlin: {
+        category: 'Longitudinal Framing • Bending',
+        title: 'Roof Purlins & Ridge Board',
+        desc: 'Horizontal longitudinal beams spanning across the top of adjacent trusses. They collect distributed loads from the roof decking and concentrate them onto the truss panel points.',
+        stress: 'Bending & Shear Across Spacing',
+        material: 'Dimension Lumber (spaced by OC)',
+        failure: 'Excessive sag when truss spacing exceeds 1000mm'
+      },
+      roofdeck: {
+        category: 'Weather Envelope • Tributary Surface',
+        title: 'Roof Sheathing & Interlocking Tiles',
+        desc: 'Structural plywood/OSB diaphragm topped with weatherproof cladding. Transfers wind pressure, rain, and snow loads into the purlins while bracing the trusses against lateral racking.',
+        stress: 'Diaphragm Shear & Surface Pressure',
+        material: 'OSB Sheathing + Terracotta Tiles',
+        failure: 'Wind suction uplift peeling at eaves & ridge'
+      }
+    };
+
+    // --- MODERN ROOFING MATERIALS & STRUCTURAL SYSTEMS DATA ---
+    const ROOF_MATERIALS = [
+      {
+        name: 'Standing Seam Galvalume Steel',
+        category: 'lightweight',
+        badge: 'Ultra-Light • High Wind',
+        weight: '5 – 7 kg/m²',
+        minPitch: '5° (1:12)',
+        lifespan: '50 – 70 Years',
+        notes: 'Concealed-fastener interlocking vertical ribs shed snow rapidly and allow wider truss spacing (900–1200mm OC) with minimal dead load.',
+        url: 'https://www.metalconstruction.org/'
+      },
+      {
+        name: 'Interlocking Terracotta Clay Tiles',
+        category: 'heavy',
+        badge: 'High Thermal Mass',
+        weight: '42 – 55 kg/m²',
+        minPitch: '22° (5:12)',
+        lifespan: '75 – 100+ Years',
+        notes: 'High dead weight requires closer truss spacing (400–600mm OC) and deeper tie beams, but naturally resists wind uplift via gravity.',
+        url: 'https://tileroofing.org/'
+      },
+      {
+        name: 'Natural Quarried Slate Shingles',
+        category: 'heavy',
+        badge: 'Monumental Masonry Roof',
+        weight: '45 – 70 kg/m²',
+        minPitch: '25° (6:12)',
+        lifespan: '100 – 150 Years',
+        notes: 'Requires heavy-timber King or Queen Post trusses with tight deflection limits (L/480) to prevent brittle slate cracking.',
+        url: 'https://www.slateassociation.org/'
+      },
+      {
+        name: 'Architectural Laminated Asphalt Shingles',
+        category: 'lightweight',
+        badge: 'Residential Standard',
+        weight: '12 – 18 kg/m²',
+        minPitch: '14° (3:12)',
+        lifespan: '25 – 35 Years',
+        notes: 'Fiberglass-mat bitumen shingles nailed over OSB roof sheathing; economical standard for 600mm (24") OC engineered wood trusses.',
+        url: 'https://www.asphaltroofing.org/'
+      },
+      {
+        name: 'Gang-Nail Metal-Plate-Connected Trusses',
+        category: 'structural',
+        badge: 'Modern Prefab Structural',
+        weight: '15 – 22 kg/m² (framing)',
+        minPitch: '10° – 50°',
+        lifespan: '80+ Years',
+        notes: 'Computer-engineered spruce-pine-fir webs joined with galvanized steel tooth plates, achieving clear spans up to 18m without interior walls.',
+        url: 'https://www.tpinst.org/'
+      },
+      {
+        name: 'Structural Insulated Panels (SIPs) + Glulam',
+        category: 'structural',
+        badge: 'Hybrid Timber Frame',
+        weight: '22 – 30 kg/m²',
+        minPitch: '8° – 60°',
+        lifespan: '80+ Years',
+        notes: 'Pairs exposed King/Queen Post glulam trusses (spaced at 1200mm+ OC) with rigid foam-core stressed-skin roof panels spanning directly between trusses.',
+        url: 'https://www.sips.org/'
+      }
+    ];
+
+    // --- THREE.JS SCENE GLOBALS ---
+    let scene, camera, renderer, controls;
+    let houseGroup, trussesGroup, roofSurfaceGroup, vectorsGroup, weatherGroup, scaleGroup;
+    let interactiveMeshes = [];
+    let trussMemberRecords = []; // { mesh, role, baseColorMat, basePos }
+    let roofDeckMeshes = [];
+    let snowCapMeshes = [];
+
+    // Dynamic 3D Force Vector Arrows
+    let tieTensionLeftArrow, tieTensionRightArrow;
+    let rafterCompLeftArrow, rafterCompRightArrow;
+    let surfaceLoadArrow, reactionLeftArrow, reactionRightArrow;
+
+    // Weather particles
+    let weatherParticles = [];
+    let windStreaks = [];
+
+    // Procedural Materials
+    let woodMat, woodDarkMat, wallMasonryMat, steelPlateMat, roofTileMat, snowMat;
+    let compressionMat, tensionMat, highlightMat;
+
+    // Raycasting
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+
+    // --- PROCEDURAL WOOD GRAIN & ROOF TILE TEXTURES ---
+    function createProceduralMaterials() {
+      // 1. Warm Douglas Fir / Oak Wood Grain Canvas
+      const wCanvas = document.createElement('canvas');
+      wCanvas.width = 512;
+      wCanvas.height = 512;
+      const wCtx = wCanvas.getContext('2d');
+      wCtx.fillStyle = '#a87948';
+      wCtx.fillRect(0, 0, 512, 512);
+
+      for (let i = 0; i < 900; i++) {
+        const y = Math.random() * 512;
+        const h = 1 + Math.random() * 3;
+        wCtx.fillStyle = Math.random() > 0.5 ? 'rgba(72, 46, 22, 0.22)' : 'rgba(218, 174, 118, 0.18)';
+        wCtx.fillRect(0, y, 512, h);
+      }
+      const woodTex = new THREE.CanvasTexture(wCanvas);
+      woodTex.wrapS = THREE.RepeatWrapping;
+      woodTex.wrapT = THREE.RepeatWrapping;
+
+      woodMat = new THREE.MeshStandardMaterial({
+        map: woodTex,
+        roughness: 0.72,
+        metalness: 0.05
+      });
+
+      woodDarkMat = new THREE.MeshStandardMaterial({
+        map: woodTex,
+        color: 0x8b6238,
+        roughness: 0.78,
+        metalness: 0.05
+      });
+
+      // 2. Warm Architectural Masonry Bearing Wall Material
+      const mCanvas = document.createElement('canvas');
+      mCanvas.width = 256;
+      mCanvas.height = 256;
+      const mCtx = mCanvas.getContext('2d');
+      mCtx.fillStyle = '#4a433b';
+      mCtx.fillRect(0, 0, 256, 256);
+      mCtx.strokeStyle = 'rgba(25, 22, 18, 0.6)';
+      mCtx.lineWidth = 2;
+      for (let row = 0; row < 8; row++) {
+        const y = row * 32;
+        mCtx.strokeRect(0, y, 256, 32);
+        const offset = (row % 2) * 32;
+        for (let col = 0; col < 4; col++) {
+          mCtx.strokeRect(col * 64 + offset, y, 64, 32);
+        }
+      }
+      const wallTex = new THREE.CanvasTexture(mCanvas);
+      wallTex.wrapS = THREE.RepeatWrapping;
+      wallTex.wrapT = THREE.RepeatWrapping;
+      wallTex.repeat.set(3, 2);
+
+      wallMasonryMat = new THREE.MeshStandardMaterial({
+        map: wallTex,
+        roughness: 0.88,
+        metalness: 0.04
+      });
+
+      // 3. Galvanized Steel Gusset / Stirrup Plate Material
+      steelPlateMat = new THREE.MeshStandardMaterial({
+        color: 0x9ca3af,
+        roughness: 0.35,
+        metalness: 0.82
+      });
+
+      // 4. Translucent Terracotta Roof Tile Surface Material (allows seeing trusses inside!)
+      const tCanvas = document.createElement('canvas');
+      tCanvas.width = 256;
+      tCanvas.height = 256;
+      const tCtx = tCanvas.getContext('2d');
+      tCtx.fillStyle = '#9c4226';
+      tCtx.fillRect(0, 0, 256, 256);
+      for (let x = 0; x < 256; x += 24) {
+        tCtx.fillStyle = 'rgba(40, 14, 8, 0.35)';
+        tCtx.fillRect(x, 0, 4, 256);
+        tCtx.fillStyle = 'rgba(235, 135, 95, 0.22)';
+        tCtx.fillRect(x + 6, 0, 8, 256);
+      }
+      for (let y = 0; y < 256; y += 32) {
+        tCtx.fillStyle = 'rgba(30, 10, 5, 0.4)';
+        tCtx.fillRect(0, y, 256, 3);
+      }
+      const tileTex = new THREE.CanvasTexture(tCanvas);
+      tileTex.wrapS = THREE.RepeatWrapping;
+      tileTex.wrapT = THREE.RepeatWrapping;
+      tileTex.repeat.set(4, 3);
+
+      roofTileMat = new THREE.MeshStandardMaterial({
+        map: tileTex,
+        roughness: 0.65,
+        metalness: 0.08,
+        transparent: true,
+        opacity: 0.62,
+        side: THREE.DoubleSide
+      });
+
+      snowMat = new THREE.MeshStandardMaterial({
+        color: 0xf1f5f9,
+        roughness: 0.85,
+        metalness: 0.02
+      });
+
+      // Stress Overlay Materials
+      compressionMat = new THREE.MeshStandardMaterial({
+        map: woodTex,
+        color: 0xe06038,
+        emissive: 0xc85a32,
+        emissiveIntensity: 0.32,
+        roughness: 0.6
+      });
+
+      tensionMat = new THREE.MeshStandardMaterial({
+        map: woodTex,
+        color: 0x5aa9ff,
+        emissive: 0x4895ef,
+        emissiveIntensity: 0.32,
+        roughness: 0.6
+      });
+
+      highlightMat = new THREE.MeshStandardMaterial({
+        map: woodTex,
+        color: 0xf3c669,
+        emissive: 0xd4a857,
+        emissiveIntensity: 0.45,
+        roughness: 0.45
+      });
+    }
+
+    // --- INITIALIZE THREE.JS ---
+    function initThree() {
+      const container = document.getElementById('canvas-container');
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x0f0e0c);
+      scene.fog = new THREE.FogExp2(0x0f0e0c, 0.014);
+
+      camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 250);
+      camera.position.set(9.8, 7.6, 12.2);
+
+      renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.15;
+      container.appendChild(renderer.domElement);
+
+      controls = new THREE.OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.06;
+      controls.minDistance = 1.6;
+      controls.maxDistance = 45;
+      controls.maxPolarAngle = Math.PI * 0.495;
+      controls.target.set(0, 3.6, 0);
+
+      // Lighting: Warm Architectural Studio + Golden Rim Light
+      const hemiLight = new THREE.HemisphereLight(0xfff4e0, 0x26221d, 0.72);
+      scene.add(hemiLight);
+
+      const sunLight = new THREE.DirectionalLight(0xffe9c4, 1.4);
+      sunLight.position.set(16, 24, 18);
+      sunLight.castShadow = true;
+      sunLight.shadow.mapSize.width = 2048;
+      sunLight.shadow.mapSize.height = 2048;
+      sunLight.shadow.camera.near = 2;
+      sunLight.shadow.camera.far = 65;
+      const d = 14;
+      sunLight.shadow.camera.left = -d;
+      sunLight.shadow.camera.right = d;
+      sunLight.shadow.camera.top = d;
+      sunLight.shadow.camera.bottom = -d;
+      scene.add(sunLight);
+
+      const coolRim = new THREE.DirectionalLight(0x7dd3fc, 0.45);
+      coolRim.position.set(-14, 10, -14);
+      scene.add(coolRim);
+
+      createProceduralMaterials();
+      buildGroundPlane();
+
+      houseGroup = new THREE.Group();
+      trussesGroup = new THREE.Group();
+      roofSurfaceGroup = new THREE.Group();
+      vectorsGroup = new THREE.Group();
+      weatherGroup = new THREE.Group();
+      scaleGroup = new THREE.Group();
+
+      houseGroup.add(trussesGroup, roofSurfaceGroup, vectorsGroup);
+      scene.add(houseGroup, weatherGroup, scaleGroup);
+
+      buildForceVectorArrows();
+      rebuildRoofStructure();
+      buildWeatherSystems();
+      buildScaleHumanFigure();
+
+      selectComponentByKey('post');
+
+      window.addEventListener('resize', onWindowResize);
+      renderer.domElement.addEventListener('pointermove', onPointerMove);
+      renderer.domElement.addEventListener('pointerdown', onPointerDown);
+    }
+
+    function buildGroundPlane() {
+      const ground = new THREE.Mesh(
+        new THREE.PlaneGeometry(120, 120),
+        new THREE.MeshStandardMaterial({ color: 0x161411, roughness: 0.92 })
+      );
+      ground.rotation.x = -Math.PI / 2;
+      ground.receiveShadow = true;
+      scene.add(ground);
+
+      const grid = new THREE.GridHelper(60, 60, 0xd4a857, 0x27231e);
+      grid.position.y = 0.005;
+      grid.material.opacity = 0.25;
+      grid.material.transparent = true;
+      scene.add(grid);
+    }
+
+    // --- HELPER: CREATE BEAM BETWEEN TWO 3D POINTS ---
+    function createTimberMember(p1, p2, width, depth, material, compKey, role) {
+      const dir = new THREE.Vector3().subVectors(p2, p1);
+      const len = dir.length();
+      const geo = new THREE.BoxGeometry(width, len, depth);
+      const mesh = new THREE.Mesh(geo, material);
+
+      const mid = new THREE.Vector3().addVectors(p1, p2).multiplyScalar(0.5);
+      mesh.position.copy(mid);
+      mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize());
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+
+      mesh.userData.componentKey = compKey;
+      mesh.userData.baseMaterial = material;
+      mesh.userData.role = role;
+      mesh.userData.basePos = mid.clone();
+
+      interactiveMeshes.push(mesh);
+      trussMemberRecords.push({ mesh, role, baseMat: material, basePos: mid.clone() });
+      return mesh;
+    }
+
+    // --- PARAMETRIC ROOF & TRUSS SYSTEM REBUILDER ---
+    function rebuildRoofStructure() {
+      // Clear previous geometry
+      while (trussesGroup.children.length > 0) trussesGroup.remove(trussesGroup.children[0]);
+      while (roofSurfaceGroup.children.length > 0) roofSurfaceGroup.remove(roofSurfaceGroup.children[0]);
+      interactiveMeshes = [];
+      trussMemberRecords = [];
+      roofDeckMeshes = [];
+      snowCapMeshes = [];
+
+      const isQueen = state.trussType === 'queen';
+      const span = isQueen ? 10.4 : 7.2;       // Clear span in meters
+      const halfSpan = span / 2;
+      const wallHeight = 2.6;                  // Bearing wall height (m)
+      const wallThick = 0.36;
+      const bayLength = 4.8;                   // Longitudinal house bay depth (m)
+      const pitchRad = (state.pitchDeg * Math.PI) / 180;
+      const ridgeRise = halfSpan * Math.tan(pitchRad);
+      const ridgeY = wallHeight + ridgeRise;
+
+      // Update footer scale indicator
+      document.getElementById('footer-scale-tag').textContent = `Span: ${span.toFixed(1)}m • Rise: ${ridgeRise.toFixed(2)}m • Person: 1.75m`;
+
+      // 1. Build Left & Right Masonry Bearing Walls + Timber Wall Plates
+      [-halfSpan, halfSpan].forEach((wx) => {
+        const wallMesh = new THREE.Mesh(
+          new THREE.BoxGeometry(wallThick, wallHeight, bayLength + 0.4),
+          wallMasonryMat
+        );
+        wallMesh.position.set(wx, wallHeight / 2, 0);
+        wallMesh.castShadow = true;
+        wallMesh.receiveShadow = true;
+        trussesGroup.add(wallMesh);
+
+        // Continuous Timber Wall Plate (Sole Plate) on top of masonry
+        const plateMesh = new THREE.Mesh(
+          new THREE.BoxGeometry(wallThick + 0.06, 0.12, bayLength + 0.45),
+          woodDarkMat
+        );
+        plateMesh.position.set(wx, wallHeight + 0.06, 0);
+        plateMesh.castShadow = true;
+        plateMesh.userData.componentKey = 'tiebeam';
+        plateMesh.userData.baseMaterial = woodDarkMat;
+        interactiveMeshes.push(plateMesh);
+        trussesGroup.add(plateMesh);
+      });
+
+      // Reposition Scale Human Figure next to right bearing wall so he never clips
+      if (scaleGroup) {
+        scaleGroup.position.set(halfSpan + 1.15, 0, 1.4);
+      }
+
+      // 2. Calculate Number of Trusses from Spacing (400mm – 1200mm OC)
+      const spacingM = state.spacingMm / 1000;
+      const numTrusses = Math.max(3, Math.floor(bayLength / spacingM) + 1);
+      const actualSpanZ = (numTrusses - 1) * spacingM;
+      const startZ = -actualSpanZ / 2;
+
+      const beamBaseY = wallHeight + 0.22; // Tie-beam centerline Y
+      const memberThick = 0.16;
+      const memberDepth = 0.22;
+
+      for (let i = 0; i < numTrusses; i++) {
+        const z = startZ + i * spacingM;
+        const trussContainer = new THREE.Group();
+        trussesGroup.add(trussContainer);
+
+        const leftHeel = new THREE.Vector3(-halfSpan - 0.15, beamBaseY, z);
+        const rightHeel = new THREE.Vector3(halfSpan + 0.15, beamBaseY, z);
+        const apex = new THREE.Vector3(0, beamBaseY + ridgeRise, z);
+
+        // A. Tie Beam (Bottom Chord — Primary Horizontal Tension)
+        trussContainer.add(
+          createTimberMember(leftHeel, rightHeel, 0.24, memberDepth, woodMat, 'tiebeam', 'tension')
+        );
+
+        // Heel Steel Gusset / Hurricane Tie Plates at Wall Bearings
+        [-halfSpan, halfSpan].forEach((hx) => {
+          const heelPlate = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.28, memberDepth + 0.02), steelPlateMat);
+          heelPlate.position.set(hx, beamBaseY + 0.06, z);
+          trussContainer.add(heelPlate);
+        });
+
+        // B. Principal Rafters (Top Chords — Compression + Bending)
+        const eaveOverhang = 0.55;
+        const leftEave = new THREE.Vector3(
+          -halfSpan - eaveOverhang,
+          beamBaseY - eaveOverhang * Math.tan(pitchRad),
+          z
+        );
+        const rightEave = new THREE.Vector3(
+          halfSpan + eaveOverhang,
+          beamBaseY - eaveOverhang * Math.tan(pitchRad),
+          z
+        );
+
+        trussContainer.add(
+          createTimberMember(leftEave, apex, 0.20, memberDepth, woodMat, 'rafter', 'compression')
+        );
+        trussContainer.add(
+          createTimberMember(rightEave, apex, 0.20, memberDepth, woodMat, 'rafter', 'compression')
+        );
+
+        if (!isQueen) {
+          // --- KING POST TRUSS CONFIGURATION ---
+          const postBase = new THREE.Vector3(0, beamBaseY, z);
+          const postTop = new THREE.Vector3(0, beamBaseY + ridgeRise - 0.05, z);
+
+          // Central King Post (Vertical Tension)
+          trussContainer.add(
+            createTimberMember(postBase, postTop, 0.18, memberDepth, woodDarkMat, 'post', 'tension')
+          );
+
+          // Steel Stirrup Strap at King Post / Tie Beam Junction
+          const stirrup = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.34, memberDepth + 0.03), steelPlateMat);
+          stirrup.position.set(0, beamBaseY + 0.06, z);
+          trussContainer.add(stirrup);
+
+          // Apex Gusset Plate
+          const apexPlate = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.28, memberDepth + 0.03), steelPlateMat);
+          apexPlate.position.set(0, beamBaseY + ridgeRise - 0.12, z);
+          trussContainer.add(apexPlate);
+
+          // Diagonal Compression Struts (from King Post base to mid-rafters)
+          const leftMidRafter = new THREE.Vector3(-halfSpan * 0.5, beamBaseY + ridgeRise * 0.5, z);
+          const rightMidRafter = new THREE.Vector3(halfSpan * 0.5, beamBaseY + ridgeRise * 0.5, z);
+          const strutFoot = new THREE.Vector3(0, beamBaseY + 0.14, z);
+
+          trussContainer.add(
+            createTimberMember(strutFoot, leftMidRafter, 0.15, memberDepth * 0.9, woodMat, 'strut', 'compression')
+          );
+          trussContainer.add(
+            createTimberMember(strutFoot, rightMidRafter, 0.15, memberDepth * 0.9, woodMat, 'strut', 'compression')
+          );
+        } else {
+          // --- QUEEN POST TRUSS CONFIGURATION ---
+          const queenX = halfSpan * 0.36;
+          const queenTopY = beamBaseY + (halfSpan - queenX) * Math.tan(pitchRad);
+
+          const leftQBase = new THREE.Vector3(-queenX, beamBaseY, z);
+          const leftQTop = new THREE.Vector3(-queenX, queenTopY, z);
+          const rightQBase = new THREE.Vector3(queenX, beamBaseY, z);
+          const rightQTop = new THREE.Vector3(queenX, queenTopY, z);
+
+          // Twin Vertical Queen Posts (Tension)
+          trussContainer.add(
+            createTimberMember(leftQBase, leftQTop, 0.18, memberDepth, woodDarkMat, 'post', 'tension')
+          );
+          trussContainer.add(
+            createTimberMember(rightQBase, rightQTop, 0.18, memberDepth, woodDarkMat, 'post', 'tension')
+          );
+
+          // Upper Horizontal Straining Beam (Compression between Queen Post tops)
+          trussContainer.add(
+            createTimberMember(leftQTop, rightQTop, 0.20, memberDepth, woodMat, 'straining', 'compression')
+          );
+
+          // Lower Straining Sill along Tie Beam (Compression brace between Queen Post bases)
+          const sillLeft = new THREE.Vector3(-queenX + 0.08, beamBaseY + 0.14, z);
+          const sillRight = new THREE.Vector3(queenX - 0.08, beamBaseY + 0.14, z);
+          trussContainer.add(
+            createTimberMember(sillLeft, sillRight, 0.14, memberDepth * 0.92, woodDarkMat, 'straining', 'compression')
+          );
+
+          // Steel Gusset Plates at Queen Post Nodes
+          [leftQBase, leftQTop, rightQBase, rightQTop].forEach((pt) => {
+            const plate = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.28, memberDepth + 0.03), steelPlateMat);
+            plate.position.copy(pt);
+            trussContainer.add(plate);
+          });
+
+          // Outer Diagonal Struts (from Queen Post bases to upper-outer rafters)
+          const outerRafterFrac = 0.68;
+          const leftOuterRafter = new THREE.Vector3(
+            -halfSpan * outerRafterFrac,
+            beamBaseY + ridgeRise * (1 - outerRafterFrac),
+            z
+          );
+          const rightOuterRafter = new THREE.Vector3(
+            halfSpan * outerRafterFrac,
+            beamBaseY + ridgeRise * (1 - outerRafterFrac),
+            z
+          );
+
+          trussContainer.add(
+            createTimberMember(
+              new THREE.Vector3(-queenX, beamBaseY + 0.14, z),
+              leftOuterRafter,
+              0.15,
+              memberDepth * 0.9,
+              woodMat,
+              'strut',
+              'compression'
+            )
+          );
+          trussContainer.add(
+            createTimberMember(
+              new THREE.Vector3(queenX, beamBaseY + 0.14, z),
+              rightOuterRafter,
+              0.15,
+              memberDepth * 0.9,
+              woodMat,
+              'strut',
+              'compression'
+            )
+          );
+        }
+      }
+
+      // 3. Longitudinal Ridge Board & Roof Purlins Spanning Across Trusses
+      const roofLenZ = actualSpanZ + 0.6;
+      const ridgeBoard = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.26, roofLenZ), woodDarkMat);
+      ridgeBoard.position.set(0, beamBaseY + ridgeRise + 0.05, 0);
+      ridgeBoard.castShadow = true;
+      ridgeBoard.userData.componentKey = 'purlin';
+      ridgeBoard.userData.baseMaterial = woodDarkMat;
+      interactiveMeshes.push(ridgeBoard);
+      trussesGroup.add(ridgeBoard);
+
+      // Purlin rows along left and right slopes
+      const purlinFractions = isQueen ? [0.32, 0.68] : [0.5];
+      purlinFractions.forEach((frac) => {
+        [-1, 1].forEach((side) => {
+          const px = side * halfSpan * frac;
+          const py = beamBaseY + ridgeRise * (1 - frac) + 0.16;
+          const purlin = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.16, roofLenZ), woodMat);
+          purlin.position.set(px, py, 0);
+          purlin.rotation.z = -side * pitchRad;
+          purlin.castShadow = true;
+          purlin.userData.componentKey = 'purlin';
+          purlin.userData.baseMaterial = woodMat;
+          purlin.userData.baseY = py;
+          interactiveMeshes.push(purlin);
+          trussesGroup.add(purlin);
+        });
+      });
+
+      // 4. Pitched Roof Surface Decking & Snowpack Accumulation Layer
+      const slopeLength = (halfSpan + 0.62) / Math.cos(pitchRad);
+      [-1, 1].forEach((side) => {
+        const deckCenterX = side * ((halfSpan + 0.62) / 2) * Math.cos(pitchRad) * Math.cos(pitchRad);
+        const midSlopeHoriz = (halfSpan + 0.62) / 2;
+        const deckX = side * midSlopeHoriz;
+        const deckY = beamBaseY + ridgeRise - midSlopeHoriz * Math.tan(pitchRad) + 0.22;
+
+        // Translucent Terracotta Tile Roof Plane
+        const deckGeo = new THREE.BoxGeometry(slopeLength, 0.12, roofLenZ + 0.2);
+        const deckMesh = new THREE.Mesh(deckGeo, roofTileMat);
+        deckMesh.position.set(deckX, deckY, 0);
+        deckMesh.rotation.z = -side * pitchRad;
+        deckMesh.castShadow = true;
+        deckMesh.receiveShadow = true;
+        deckMesh.userData.componentKey = 'roofdeck';
+        deckMesh.userData.baseMaterial = roofTileMat;
+        deckMesh.userData.basePos = deckMesh.position.clone();
+        deckMesh.userData.side = side;
+
+        interactiveMeshes.push(deckMesh);
+        roofSurfaceGroup.add(deckMesh);
+        roofDeckMeshes.push(deckMesh);
+
+        // Dynamic Snowpack Layer on top of Roof Slope
+        const snowGeo = new THREE.BoxGeometry(slopeLength * 0.98, 0.04, roofLenZ + 0.16);
+        const snowMesh = new THREE.Mesh(snowGeo, snowMat);
+        snowMesh.position.set(
+          deckX + side * Math.sin(pitchRad) * 0.08,
+          deckY + Math.cos(pitchRad) * 0.08,
+          0
+        );
+        snowMesh.rotation.z = -side * pitchRad;
+        snowMesh.visible = false;
+        snowMesh.userData.baseX = deckX;
+        snowMesh.userData.baseY = deckY;
+        snowMesh.userData.side = side;
+        snowMesh.userData.pitchRad = pitchRad;
+        roofSurfaceGroup.add(snowMesh);
+        snowCapMeshes.push(snowMesh);
+      });
+
+      // Re-apply active selection highlight
+      selectComponentByKey(state.selectedComponentKey);
+    }
+
+    // --- BUILD 3D FORCE VECTOR ARROWS ---
+    function buildForceVectorArrows() {
+      // Tie-beam outward tension arrows
+      tieTensionLeftArrow = new THREE.ArrowHelper(new THREE.Vector3(-1, 0, 0), new THREE.Vector3(-1.2, 2.82, 1.5), 1.6, 0x4895ef, 0.35, 0.22);
+      tieTensionRightArrow = new THREE.ArrowHelper(new THREE.Vector3(1, 0, 0), new THREE.Vector3(1.2, 2.82, 1.5), 1.6, 0x4895ef, 0.35, 0.22);
+
+      // Rafter downward compression arrows
+      rafterCompLeftArrow = new THREE.ArrowHelper(new THREE.Vector3(-0.86, -0.5, 0).normalize(), new THREE.Vector3(-1.4, 4.2, 1.5), 1.7, 0xc85a32, 0.35, 0.22);
+      rafterCompRightArrow = new THREE.ArrowHelper(new THREE.Vector3(0.86, -0.5, 0).normalize(), new THREE.Vector3(1.4, 4.2, 1.5), 1.7, 0xc85a32, 0.35, 0.22);
+
+      // External Surface Load Arrow above ridge/slope
+      surfaceLoadArrow = new THREE.ArrowHelper(new THREE.Vector3(0, -1, 0), new THREE.Vector3(0, 7.6, 0), 2.0, 0xd4a857, 0.45, 0.28);
+
+      // Wall Bearing Reaction Arrows
+      reactionLeftArrow = new THREE.ArrowHelper(new THREE.Vector3(0, 1, 0), new THREE.Vector3(-3.6, 1.2, 1.2), 1.3, 0x34d399, 0.32, 0.2);
+      reactionRightArrow = new THREE.ArrowHelper(new THREE.Vector3(0, 1, 0), new THREE.Vector3(3.6, 1.2, 1.2), 1.3, 0x34d399, 0.32, 0.2);
+
+      vectorsGroup.add(
+        tieTensionLeftArrow,
+        tieTensionRightArrow,
+        rafterCompLeftArrow,
+        rafterCompRightArrow,
+        surfaceLoadArrow,
+        reactionLeftArrow,
+        reactionRightArrow
+      );
+    }
+
+    // --- BUILD WEATHER PARTICLE SYSTEMS (RAIN, SNOW & WIND STREAMLINES) ---
+    function buildWeatherSystems() {
+      // 1. Rain / Snow Particles (240 particles)
+      const pGeo = new THREE.BufferGeometry();
+      const positions = new Float32Array(240 * 3);
+      for (let i = 0; i < 240; i++) {
+        positions[i * 3] = (Math.random() - 0.5) * 16;
+        positions[i * 3 + 1] = Math.random() * 11;
+        positions[i * 3 + 2] = (Math.random() - 0.5) * 10;
+        weatherParticles.push({
+          vx: 0,
+          vy: -4.5 - Math.random() * 2,
+          phase: Math.random() * Math.PI * 2
+        });
+      }
+      pGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      const pMat = new THREE.PointsMaterial({
+        color: 0xbae6fd,
+        size: 0.11,
+        transparent: true,
+        opacity: 0.85
+      });
+      const pointsSystem = new THREE.Points(pGeo, pMat);
+      pointsSystem.name = 'precipPoints';
+      pointsSystem.visible = false;
+      weatherGroup.add(pointsSystem);
+
+      // 2. Aerodynamic Wind Streamlines flowing over roof pitch
+      const windMat = new THREE.LineBasicMaterial({
+        color: 0x7dd3fc,
+        transparent: true,
+        opacity: 0.45
+      });
+      for (let i = 0; i < 45; i++) {
+        const pts = [];
+        for (let s = 0; s < 7; s++) pts.push(new THREE.Vector3(s * 0.35, 0, 0));
+        const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), windMat);
+        line.userData = {
+          offset: Math.random() * 20,
+          zPos: (Math.random() - 0.5) * 6.5,
+          yBase: 2.2 + Math.random() * 5.5
+        };
+        weatherGroup.add(line);
+        windStreaks.push(line);
+      }
+    }
+
+    // --- BUILD PROPORTIONAL 1.75m HUMAN SCALE FIGURE ---
+    function buildScaleHumanFigure() {
+      const skinMat = new THREE.MeshStandardMaterial({ color: 0xd6a37a, roughness: 0.7 });
+      const jacketMat = new THREE.MeshStandardMaterial({ color: 0xd4a857, roughness: 0.65 });
+      const pantsMat = new THREE.MeshStandardMaterial({ color: 0x292524, roughness: 0.85 });
+      const helmetMat = new THREE.MeshStandardMaterial({ color: 0xfef08a, roughness: 0.3 });
+
+      // Legs (0.85m)
+      [-0.1, 0.1].forEach((lx) => {
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.055, 0.85, 10), pantsMat);
+        leg.position.set(lx, 0.425, 0);
+        leg.castShadow = true;
+        scaleGroup.add(leg);
+      });
+
+      // Torso (0.62m)
+      const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.15, 0.62, 12), jacketMat);
+      torso.position.set(0, 1.16, 0);
+      torso.castShadow = true;
+      scaleGroup.add(torso);
+
+      // Head + Engineering Hardhat (total height = 1.75m)
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 12), skinMat);
+      head.position.set(0, 1.59, 0);
+      scaleGroup.add(head);
+
+      const hat = new THREE.Mesh(new THREE.SphereGeometry(0.125, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.55), helmetMat);
+      hat.position.set(0, 1.63, 0);
+      scaleGroup.add(hat);
+
+      scaleGroup.position.set(4.75, 0, 1.4);
+    }
+
+    // --- REAL-TIME STRUCTURAL MECHANICS & DYNAMIC ANIMATION ---
+    function updateStructuralMechanics(dt) {
+      const isQueen = state.trussType === 'queen';
+      const span = isQueen ? 10.4 : 7.2;
+      const halfSpan = span / 2;
+      const pitchRad = (state.pitchDeg * Math.PI) / 180;
+      const ridgeRise = halfSpan * Math.tan(pitchRad);
+      const spacingM = state.spacingMm / 1000;
+
+      // Snow accumulation & shedding physics: steeper roofs shed snow faster!
+      if (state.weatherMode === 'snow') {
+        const shedFactor = Math.max(0.15, 1.0 - (state.pitchDeg - 15) / 50);
+        state.snowDepthM = Math.min(0.32 * shedFactor, state.snowDepthM + dt * 0.045 * shedFactor);
+      } else {
+        state.snowDepthM = Math.max(0, state.snowDepthM - dt * 0.08);
+      }
+
+      const snowLoadKNm2 = state.snowDepthM * 3.8; // Dense wet snow ~3.8 kN/m³
+      const windSpeedMs = state.windSpeedKmh / 3.6;
+      // Bernoulli suction uplift on leeward/steep roof slopes (negative = upward suction)
+      const windPressureKNm2 = 0.5 * 1.225 * windSpeedMs * windSpeedMs * 0.001;
+      const isWindUplift = (state.weatherMode === 'wind' || state.windSpeedKmh >= 105);
+
+      const forceRad = (state.forceAngleDeg * Math.PI) / 180;
+      const effectiveGravityLoad = (state.surfaceLoadKNm2 + snowLoadKNm2) * Math.cos(forceRad) - (isWindUplift ? windPressureKNm2 * 1.15 : 0);
+
+      // Tributary roof area per truss = slopeLength * spacingM
+      const slopeLen = (halfSpan + 0.55) / Math.cos(pitchRad);
+      const tributaryArea = 2 * slopeLen * spacingM;
+      const totalTrussLoadKN = effectiveGravityLoad * tributaryArea;
+
+      // Axial Tie-Beam Force: T = (W * L) / (4 * rise)  [Amplified at shallow pitches!]
+      const rawTieForceKN = (totalTrussLoadKN * span) / (4 * Math.max(0.6, ridgeRise));
+      // Principal Rafter Compression: C = T / cos(pitch)
+      const rawRafterForceKN = rawTieForceKN / Math.cos(pitchRad);
+
+      // Mid-span deflection calculation (mm)
+      const spacingPenalty = Math.pow(spacingM / 0.6, 1.35);
+      const pitchStiffness = Math.pow(Math.sin(pitchRad) / Math.sin(Math.PI / 6), 1.25);
+      const deflectionMm = (Math.abs(totalTrussLoadKN) * 0.42 * spacingPenalty) / Math.max(0.35, pitchStiffness);
+      const allowableDeflectionMm = (span * 1000) / 360; // L/360 residential code limit
+
+      // Update Telemetry Readout
+      const tieEl = document.getElementById('stat-tension');
+      const compEl = document.getElementById('stat-comp');
+      const deflEl = document.getElementById('stat-deflect');
+
+      if (rawTieForceKN >= 0) {
+        tieEl.textContent = `${rawTieForceKN.toFixed(1)} kN`;
+        tieEl.className = 'font-mono text-xs font-semibold text-steelBlue';
+        compEl.textContent = `${rawRafterForceKN.toFixed(1)} kN`;
+        compEl.className = 'font-mono text-xs font-semibold text-terracotta';
+      } else {
+        // Wind Uplift Reversal! Tie beam goes into compression, rafters into tension
+        tieEl.textContent = `${Math.abs(rawTieForceKN).toFixed(1)} kN (REV)`;
+        tieEl.className = 'font-mono text-xs font-semibold text-terracotta';
+        compEl.textContent = `${Math.abs(rawRafterForceKN).toFixed(1)} kN (UPL)`;
+        compEl.className = 'font-mono text-xs font-semibold text-steelBlue';
+      }
+
+      deflEl.textContent = `${deflectionMm.toFixed(1)} mm`;
+      const ratio = Math.round((span * 1000) / Math.max(0.5, deflectionMm));
+      const badge = document.getElementById('stability-badge');
+      const dot = document.getElementById('status-dot');
+
+      if (deflectionMm <= allowableDeflectionMm * 0.85 && !isWindUplift) {
+        badge.textContent = `SAFE (L/${Math.min(999, ratio)})`;
+        badge.className = 'text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-400 badge-pulse';
+      } else if (deflectionMm <= allowableDeflectionMm * 1.25) {
+        badge.textContent = isWindUplift ? `UPLIFT LOAD (L/${ratio})` : `HIGH LOAD (L/${ratio})`;
+        badge.className = 'text-[10px] font-mono px-2 py-0.5 rounded-full bg-amber-500/20 text-brass border border-brass/40';
+        dot.className = 'w-2 h-2 rounded-full bg-brass badge-pulse';
+      } else {
+        badge.textContent = `OVERSTRESSED (L/${ratio})`;
+        badge.className = 'text-[10px] font-mono px-2 py-0.5 rounded-full bg-rose-500/25 text-rose-300 border border-rose-500/50';
+        dot.className = 'w-2 h-2 rounded-full bg-rose-500 badge-pulse';
+      }
+
+      // Color-Code Truss Members (Compression = Terracotta, Tension = Steel Blue)
+      trussMemberRecords.forEach((rec) => {
+        if (rec.mesh.userData.componentKey === state.selectedComponentKey) {
+          rec.mesh.material = highlightMat;
+          return;
+        }
+        if (!state.showStressColors) {
+          rec.mesh.material = rec.baseMat;
+          return;
+        }
+        const effectiveRole = isWindUplift
+          ? (rec.role === 'compression' ? 'tension' : 'compression')
+          : rec.role;
+        rec.mesh.material = effectiveRole === 'compression' ? compressionMat : tensionMat;
+      });
+
+      // Animate Roof Surface Deflection, Wind Uplift Flutter & Snowpack
+      const breathe = Math.sin(state.simTime * 3.2) * 0.012 * (state.windSpeedKmh / 40 + 0.3);
+      const staticSag = Math.min(0.14, (deflectionMm / 100) * 0.18) * (isWindUplift ? -1.2 : 1);
+
+      roofSurfaceGroup.visible = state.showRoofSurface;
+      roofDeckMeshes.forEach((deck) => {
+        const flutter = isWindUplift ? Math.sin(state.simTime * 18 + deck.userData.side) * 0.035 : 0;
+        deck.position.y = deck.userData.basePos.y - staticSag + breathe + flutter;
+      });
+
+      snowCapMeshes.forEach((snow) => {
+        if (state.snowDepthM > 0.005 && state.showRoofSurface) {
+          snow.visible = true;
+          snow.scale.y = Math.max(0.2, state.snowDepthM / 0.04);
+          const pRad = snow.userData.pitchRad;
+          const side = snow.userData.side;
+          const offset = 0.06 + state.snowDepthM * 0.5;
+          snow.position.set(
+            snow.userData.baseX + side * Math.sin(pRad) * offset,
+            snow.userData.baseY - staticSag + breathe + Math.cos(pRad) * offset,
+            0
+          );
+        } else {
+          snow.visible = false;
+        }
+      });
+
+      // Earthquake Lateral Racking & Shaking
+      if (state.weatherMode === 'quake') {
+        const swayX = Math.sin(state.simTime * 14) * 0.16 + Math.cos(state.simTime * 9.5) * 0.08;
+        const swayZ = Math.sin(state.simTime * 11) * 0.09;
+        houseGroup.position.set(swayX, Math.abs(Math.sin(state.simTime * 19)) * 0.03, swayZ);
+        houseGroup.rotation.z = -swayX * 0.025;
+      } else {
+        houseGroup.position.set(0, 0, 0);
+        houseGroup.rotation.set(0, 0, 0);
+      }
+
+      // Update 3D Force Vector Arrows
+      vectorsGroup.visible = state.showVectors;
+      if (state.showVectors) {
+        const scaleLen = Math.min(2.4, 0.85 + Math.abs(rawTieForceKN) * 0.035);
+        const dirSign = rawTieForceKN >= 0 ? 1 : -1;
+
+        tieTensionLeftArrow.position.set(-halfSpan * 0.45, 2.82, 1.6);
+        tieTensionLeftArrow.setDirection(new THREE.Vector3(-dirSign, 0, 0));
+        tieTensionLeftArrow.setLength(scaleLen, 0.35, 0.22);
+        tieTensionLeftArrow.setColor(dirSign > 0 ? 0x4895ef : 0xc85a32);
+
+        tieTensionRightArrow.position.set(halfSpan * 0.45, 2.82, 1.6);
+        tieTensionRightArrow.setDirection(new THREE.Vector3(dirSign, 0, 0));
+        tieTensionRightArrow.setLength(scaleLen, 0.35, 0.22);
+        tieTensionRightArrow.setColor(dirSign > 0 ? 0x4895ef : 0xc85a32);
+
+        const rDirLeft = new THREE.Vector3(-Math.cos(pitchRad) * dirSign, -Math.sin(pitchRad) * dirSign, 0).normalize();
+        const rDirRight = new THREE.Vector3(Math.cos(pitchRad) * dirSign, -Math.sin(pitchRad) * dirSign, 0).normalize();
+        rafterCompLeftArrow.position.set(-halfSpan * 0.45, 2.82 + ridgeRise * 0.55, 1.6);
+        rafterCompLeftArrow.setDirection(rDirLeft);
+        rafterCompLeftArrow.setLength(scaleLen, 0.35, 0.22);
+
+        rafterCompRightArrow.position.set(halfSpan * 0.45, 2.82 + ridgeRise * 0.55, 1.6);
+        rafterCompRightArrow.setDirection(rDirRight);
+        rafterCompRightArrow.setLength(scaleLen, 0.35, 0.22);
+
+        // Surface Load Arrow above ridge
+        const extDir = isWindUplift
+          ? new THREE.Vector3(0.35, 1, 0).normalize()
+          : new THREE.Vector3(Math.sin(forceRad), -Math.cos(forceRad), 0).normalize();
+        const apexY = 2.82 + ridgeRise;
+        const extLen = 1.2 + (state.surfaceLoadKNm2 + snowLoadKNm2) * 0.28;
+        surfaceLoadArrow.position.set(0, apexY + (isWindUplift ? 0.4 : extLen + 0.35), 0);
+        surfaceLoadArrow.setDirection(extDir);
+        surfaceLoadArrow.setLength(extLen, 0.42, 0.26);
+        surfaceLoadArrow.setColor(isWindUplift ? 0x38bdf8 : 0xd4a857);
+
+        reactionLeftArrow.position.set(-halfSpan, 1.1, 1.4);
+        reactionRightArrow.position.set(halfSpan, 1.1, 1.4);
+      }
+
+      scaleGroup.visible = state.showScalePerson;
+    }
+
+    // --- ANIMATE WEATHER PARTICLES & WIND STREAMLINES ---
+    function updateWeatherAnimations(dt) {
+      const isQueen = state.trussType === 'queen';
+      const halfSpan = (isQueen ? 10.4 : 7.2) / 2;
+      const pitchRad = (state.pitchDeg * Math.PI) / 180;
+      const ridgeY = 2.82 + halfSpan * Math.tan(pitchRad);
+
+      // 1. Rain & Snow Particles
+      const precip = weatherGroup.getObjectByName('precipPoints');
+      if (precip) {
+        const showPrecip = (state.weatherMode === 'rain' || state.weatherMode === 'snow');
+        precip.visible = showPrecip;
+        if (showPrecip) {
+          const isSnow = state.weatherMode === 'snow';
+          precip.material.color.setHex(isSnow ? 0xf8fafc : 0x7dd3fc);
+          precip.material.size = isSnow ? 0.16 : 0.11;
+
+          const posAttr = precip.geometry.attributes.position;
+          const windDriftX = (state.windSpeedKmh / 45) * 2.2;
+
+          for (let i = 0; i < weatherParticles.length; i++) {
+            let x = posAttr.getX(i);
+            let y = posAttr.getY(i);
+            let z = posAttr.getZ(i);
+
+            const fallSpd = isSnow ? 1.4 : 8.5;
+            x += (windDriftX + (isSnow ? Math.sin(state.simTime * 2 + i) * 0.4 : 0)) * dt;
+            y -= fallSpd * dt;
+
+            // Slide rain/snow runoff down roof slope if hitting roof deck!
+            const roofHeightAtX = ridgeY + 0.25 - Math.abs(x) * Math.tan(pitchRad);
+            if (Math.abs(x) <= halfSpan + 0.5 && Math.abs(z) <= 2.7 && y <= roofHeightAtX && y >= 2.5) {
+              const side = x >= 0 ? 1 : -1;
+              x += side * Math.cos(pitchRad) * (isSnow ? 0.6 : 4.2) * dt;
+              y = ridgeY + 0.26 - Math.abs(x) * Math.tan(pitchRad);
+            }
+
+            if (y < 0 || Math.abs(x) > 9) {
+              x = (Math.random() - 0.5) * 16;
+              y = 9.5 + Math.random() * 2.5;
+              z = (Math.random() - 0.5) * 8;
+            }
+            posAttr.setXYZ(i, x, y, z);
+          }
+          posAttr.needsUpdate = true;
+        }
+      }
+
+      // 2. Aerodynamic Wind Streamlines flowing up & over the pitched roof
+      const showWind = state.windSpeedKmh > 5;
+      windStreaks.forEach((streak) => {
+        streak.visible = showWind;
+        if (!showWind) return;
+
+        const wSpeed = (state.windSpeedKmh / 35) * 7.5;
+        const x = ((state.simTime * wSpeed + streak.userData.offset) % 18) - 9;
+
+        // Deflect airflow upward over the triangular roof profile (Bernoulli acceleration)
+        const roofContour = ridgeY + 0.45 - Math.abs(x) * Math.tan(pitchRad);
+        const y = Math.max(streak.userData.yBase, roofContour + 0.25);
+        const slopeAngle = Math.abs(x) < halfSpan + 0.6 ? (x < 0 ? pitchRad : -pitchRad * 0.65) : 0;
+
+        streak.position.set(x, y, streak.userData.zPos);
+        streak.rotation.z = slopeAngle;
+        streak.scale.x = 0.6 + (state.windSpeedKmh / 100) * 1.4;
+      });
+    }
+
+    // --- CAMERA PRESETS ---
+    let targetCamPos = null;
+    let targetLookAt = null;
+
+    function setCameraPreset(preset) {
+      document.querySelectorAll('.cam-btn').forEach(btn => {
+        btn.className = 'cam-btn px-2.5 py-1.5 rounded-xl text-xs font-medium text-stone-300 hover:bg-stone-800/80 transition whitespace-nowrap';
+      });
+      const active = document.getElementById(`cam-${preset}`);
+      if (active) {
+        active.className = 'cam-btn px-2.5 py-1.5 rounded-xl text-xs font-medium bg-amber-500/25 text-amber-200 border border-brass/40 transition whitespace-nowrap';
+      }
+
+      const isQueen = state.trussType === 'queen';
+      const halfSpan = (isQueen ? 10.4 : 7.2) / 2;
+      const pitchRad = (state.pitchDeg * Math.PI) / 180;
+      const ridgeY = 2.82 + halfSpan * Math.tan(pitchRad);
+
+      switch (preset) {
+        case 'full':
+          targetCamPos = new THREE.Vector3(9.8, 7.6, 12.2);
+          targetLookAt = new THREE.Vector3(0, 3.6, 0);
+          showToast('Camera: Full House Bay & Truss Elevation');
+          break;
+        case 'post':
+          targetCamPos = new THREE.Vector3(0.4, (2.82 + ridgeY) * 0.55, 3.8);
+          targetLookAt = new THREE.Vector3(0, (2.82 + ridgeY) * 0.52, 0.8);
+          selectComponentByKey('post');
+          showToast('Deep Zoom: King/Queen Post & Tie-Beam Node');
+          break;
+        case 'heel':
+          targetCamPos = new THREE.Vector3(-halfSpan - 1.4, 3.6, 3.2);
+          targetLookAt = new THREE.Vector3(-halfSpan, 2.85, 0.6);
+          selectComponentByKey('tiebeam');
+          showToast('Zoom: Heel Joint, Rafter Thrust & Wall Plate');
+          break;
+        case 'roof':
+          targetCamPos = new THREE.Vector3(5.2, ridgeY + 2.4, 6.2);
+          targetLookAt = new THREE.Vector3(0, ridgeY - 0.4, 0);
+          selectComponentByKey('purlin');
+          showToast('Zoom: Roof Decking, Purlins & Truss Spacing');
+          break;
+      }
+    }
+
+    // --- COMPONENT SELECTION & RAYCASTING ---
+    function selectComponentByKey(key) {
+      state.selectedComponentKey = key;
+      const info = COMPONENT_INFO[key];
+      if (!info) return;
+
+      document.getElementById('comp-category').textContent = info.category;
+      document.getElementById('comp-title').textContent = info.title;
+      document.getElementById('comp-desc').textContent = info.desc;
+      document.getElementById('comp-stress').textContent = info.stress;
+      document.getElementById('comp-material').textContent = info.material;
+      document.getElementById('comp-failure').textContent = info.failure;
+
+      interactiveMeshes.forEach((mesh) => {
+        if (mesh.userData.componentKey === key) {
+          mesh.material = highlightMat;
+        } else {
+          mesh.material = mesh.userData.baseMaterial;
+        }
+      });
+    }
+
+    function onPointerMove(event) {
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(interactiveMeshes, false);
+      renderer.domElement.style.cursor = hits.length > 0 ? 'pointer' : 'grab';
+    }
+
+    function onPointerDown(event) {
+      if (event.button !== 0) return;
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(interactiveMeshes, false);
+      if (hits.length > 0 && hits[0].object.userData.componentKey) {
+        selectComponentByKey(hits[0].object.userData.componentKey);
+      }
+    }
+
+    // --- UI CONTROLS & SCENARIO PRESETS ---
+    function setTrussType(type) {
+      state.trussType = type;
+      const bKing = document.getElementById('btn-type-king');
+      const bQueen = document.getElementById('btn-type-queen');
+      const headerBadge = document.getElementById('header-truss-badge');
+
+      if (type === 'king') {
+        bKing.className = 'py-1.5 px-2 rounded-lg text-xs font-semibold bg-amber-500/25 text-brass border border-brass/40 transition';
+        bQueen.className = 'py-1.5 px-2 rounded-lg text-xs font-medium text-stone-300 hover:bg-stone-800 transition';
+        headerBadge.textContent = 'King Post System (7.2m)';
+        showToast('Switched to King Post Truss (7.2m Clear Span)');
+      } else {
+        bQueen.className = 'py-1.5 px-2 rounded-lg text-xs font-semibold bg-amber-500/25 text-brass border border-brass/40 transition';
+        bKing.className = 'py-1.5 px-2 rounded-lg text-xs font-medium text-stone-300 hover:bg-stone-800 transition';
+        headerBadge.textContent = 'Queen Post System (10.4m)';
+        showToast('Switched to Queen Post Truss (10.4m Clear Span + Attic Void)');
+      }
+      rebuildRoofStructure();
+    }
+
+    function applyWeatherPreset(mode) {
+      state.weatherMode = mode;
+      document.querySelectorAll('.env-btn').forEach(btn => {
+        btn.className = btn.id === 'env-quake'
+          ? 'env-btn w-full py-1.5 px-2 rounded-lg text-[11px] font-medium bg-stone-900 hover:bg-rose-950/60 text-stone-300 border border-stone-700 transition flex items-center justify-center gap-1.5'
+          : 'env-btn py-1.5 px-2 rounded-lg text-[11px] font-medium bg-stone-900 hover:bg-stone-800 text-stone-300 border border-stone-700 transition';
+      });
+
+      const activeBtn = document.getElementById(`env-${mode}`);
+      if (activeBtn) {
+        activeBtn.className = mode === 'quake'
+          ? 'env-btn w-full py-1.5 px-2 rounded-lg text-[11px] font-semibold bg-rose-600/30 text-rose-200 border border-rose-400/50 transition flex items-center justify-center gap-1.5'
+          : 'env-btn py-1.5 px-2 rounded-lg text-[11px] font-semibold bg-amber-500/25 text-brass border border-brass/40 transition';
+      }
+
+      switch (mode) {
+        case 'calm':
+          state.windSpeedKmh = 15;
+          state.surfaceLoadKNm2 = 1.6;
+          state.forceAngleDeg = 0;
+          showToast('Calm Weather: Standard Dead + Live Roof Load');
+          break;
+        case 'snow':
+          state.windSpeedKmh = 25;
+          state.surfaceLoadKNm2 = 3.2;
+          state.forceAngleDeg = 0;
+          showToast('Heavy Snowfall: Snowpack Accumulating on Roof Slope');
+          break;
+        case 'rain':
+          state.windSpeedKmh = 65;
+          state.surfaceLoadKNm2 = 2.4;
+          state.forceAngleDeg = 22;
+          showToast('Driving Rainstorm: Angled Wind & Water Runoff');
+          break;
+        case 'wind':
+          state.windSpeedKmh = 145;
+          state.surfaceLoadKNm2 = 1.4;
+          state.forceAngleDeg = -35;
+          showToast('Severe Windstorm: Bernoulli Suction Uplift Reversing Truss Forces');
+          break;
+        case 'quake':
+          state.windSpeedKmh = 20;
+          state.surfaceLoadKNm2 = 2.2;
+          showToast('Seismic Event: Lateral Racking & Vertical Ground Acceleration');
+          break;
+      }
+
+      document.getElementById('slider-wind').value = state.windSpeedKmh;
+      document.getElementById('val-wind').textContent = `${state.windSpeedKmh} km/h`;
+      document.getElementById('slider-load').value = state.surfaceLoadKNm2;
+      document.getElementById('val-load').textContent = `${state.surfaceLoadKNm2.toFixed(1)} kN/m²`;
+      document.getElementById('slider-force-angle').value = state.forceAngleDeg;
+      document.getElementById('val-force-angle').textContent = `${state.forceAngleDeg}°`;
+    }
+
+    function resetSimulation() {
+      state.pitchDeg = 30;
+      state.spacingMm = 600;
+      state.snowDepthM = 0;
+      document.getElementById('slider-pitch').value = 30;
+      document.getElementById('val-pitch').textContent = '30° (7:12)';
+      document.getElementById('slider-spacing').value = 600;
+      document.getElementById('val-spacing').textContent = '600 mm (24")';
+      applyWeatherPreset('calm');
+      rebuildRoofStructure();
+      showToast('Roof Pitch, Spacing & Loads Reset');
+    }
+
+    function bindUIControls() {
+      // Roof Pitch Slider
+      document.getElementById('slider-pitch').addEventListener('input', (e) => {
+        state.pitchDeg = parseInt(e.target.value, 10);
+        const riseOver12 = Math.round(Math.tan((state.pitchDeg * Math.PI) / 180) * 12);
+        document.getElementById('val-pitch').textContent = `${state.pitchDeg}° (${riseOver12}:12)`;
+        rebuildRoofStructure();
+      });
+
+      // Truss Spacing Slider
+      document.getElementById('slider-spacing').addEventListener('input', (e) => {
+        state.spacingMm = parseInt(e.target.value, 10);
+        const inches = Math.round(state.spacingMm / 25.4);
+        document.getElementById('val-spacing').textContent = `${state.spacingMm} mm (${inches}")`;
+        rebuildRoofStructure();
+      });
+
+      // Applied Surface Load Slider
+      document.getElementById('slider-load').addEventListener('input', (e) => {
+        state.surfaceLoadKNm2 = parseFloat(e.target.value);
+        document.getElementById('val-load').textContent = `${state.surfaceLoadKNm2.toFixed(1)} kN/m²`;
+      });
+
+      // Force Vector Angle Slider
+      document.getElementById('slider-force-angle').addEventListener('input', (e) => {
+        state.forceAngleDeg = parseInt(e.target.value, 10);
+        const label = state.forceAngleDeg === 0 ? ' (Gravity)' : '';
+        document.getElementById('val-force-angle').textContent = `${state.forceAngleDeg}°${label}`;
+      });
+
+      // Wind Speed Slider
+      document.getElementById('slider-wind').addEventListener('input', (e) => {
+        state.windSpeedKmh = parseInt(e.target.value, 10);
+        document.getElementById('val-wind').textContent = `${state.windSpeedKmh} km/h`;
+      });
+
+      // Visual Checkboxes
+      document.getElementById('chk-stress').addEventListener('change', (e) => state.showStressColors = e.target.checked);
+      document.getElementById('chk-vectors').addEventListener('change', (e) => state.showVectors = e.target.checked);
+      document.getElementById('chk-roof').addEventListener('change', (e) => state.showRoofSurface = e.target.checked);
+      document.getElementById('chk-scale').addEventListener('change', (e) => state.showScalePerson = e.target.checked);
+    }
+
+    function setSimulationPlaying(play) {
+      state.playing = play;
+      const bPlay = document.getElementById('btn-play');
+      const bPause = document.getElementById('btn-pause');
+      if (play) {
+        bPlay.className = 'px-3 py-1.5 rounded-xl bg-brass text-obsidian font-semibold text-xs flex items-center gap-1.5 hover:bg-amber-400 transition shadow';
+        bPause.className = 'px-3 py-1.5 rounded-xl bg-stone-800 text-stone-200 font-medium text-xs flex items-center gap-1.5 hover:bg-stone-700 border border-stone-700 transition';
+      } else {
+        bPause.className = 'px-3 py-1.5 rounded-xl bg-brass text-obsidian font-semibold text-xs flex items-center gap-1.5 hover:bg-amber-400 transition shadow';
+        bPlay.className = 'px-3 py-1.5 rounded-xl bg-stone-800 text-stone-200 font-medium text-xs flex items-center gap-1.5 hover:bg-stone-700 border border-stone-700 transition';
+      }
+    }
+
+    function stepSimulationFrame() {
+      setSimulationPlaying(false);
+      const dt = 0.05 * state.speed;
+      state.simTime += dt;
+      updateStructuralMechanics(dt);
+      updateWeatherAnimations(dt);
+    }
+
+    function setSimSpeed(spd) {
+      state.speed = spd;
+      document.querySelectorAll('.spd-btn').forEach(btn => {
+        btn.className = parseFloat(btn.dataset.spd) === spd
+          ? 'spd-btn px-2 py-1 rounded-lg text-[11px] font-mono bg-amber-500/25 text-brass border border-brass/40'
+          : 'spd-btn px-2 py-1 rounded-lg text-[11px] font-mono text-stone-300 hover:bg-stone-800';
+      });
+    }
+
+    function toggleLeftPanel() {
+      document.getElementById('controls-body').classList.toggle('hidden');
+      document.getElementById('left-chevron').classList.toggle('rotate-180');
+    }
+
+    // --- KNOWLEDGE MODAL & MODERN ROOF MATERIALS EXPLORER ---
+    function toggleKnowledgeModal() {
+      const modal = document.getElementById('knowledge-modal');
+      if (modal.classList.contains('hidden')) {
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      } else {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+    }
+
+    function switchModalTab(tabId) {
+      ['sources', 'videos', 'materials'].forEach(id => {
+        const tabBtn = document.getElementById(`tab-${id}`);
+        const contentEl = document.getElementById(`content-${id}`);
+        if (id === tabId) {
+          tabBtn.className = 'modal-tab px-4 py-2.5 text-xs font-semibold border-b-2 border-brass text-brass whitespace-nowrap';
+          contentEl.classList.remove('hidden');
+        } else {
+          tabBtn.className = 'modal-tab px-4 py-2.5 text-xs font-semibold border-b-2 border-transparent text-stone-400 hover:text-stone-200 whitespace-nowrap';
+          contentEl.classList.add('hidden');
+        }
+      });
+    }
+
+    function renderMaterialsGrid(category = 'all') {
+      const grid = document.getElementById('materials-grid');
+      grid.innerHTML = '';
+
+      const items = category === 'all'
+        ? ROOF_MATERIALS
+        : ROOF_MATERIALS.filter(m => m.category === category);
+
+      items.forEach(mat => {
+        const card = document.createElement('div');
+        card.className = 'p-4 rounded-2xl bg-stone-900/95 border border-stone-700/80 hover:border-brass/50 transition flex flex-col justify-between space-y-3';
+        card.innerHTML = `
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-amber-500/20 text-brass">${mat.badge}</span>
+              <span class="text-[10px] font-mono text-stone-400">${mat.weight}</span>
+            </div>
+            <h4 class="font-serif text-sm font-bold text-ivory">${mat.name}</h4>
+            <div class="flex gap-3 text-[10px] font-mono text-stone-400">
+              <span>Min Pitch: <strong class="text-stone-200">${mat.minPitch}</strong></span>
+              <span>Life: <strong class="text-stone-200">${mat.lifespan}</strong></span>
+            </div>
+            <p class="text-[11px] text-stone-300 leading-relaxed pt-1">${mat.notes}</p>
+          </div>
+          <div class="pt-2 border-t border-stone-800 flex items-center justify-between text-[11px]">
+            <span class="text-stone-400 text-[10px]">Technical Spec</span>
+            <a href="${mat.url}" target="_blank" rel="noopener noreferrer" class="text-brass hover:text-amber-200 font-semibold flex items-center gap-1">
+              <span>Reference</span>
+              <span>↗</span>
+            </a>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    function filterMaterials(cat) {
+      document.querySelectorAll('.mat-flt').forEach(btn => {
+        btn.className = 'mat-flt px-2.5 py-1 rounded-lg text-[11px] font-medium bg-stone-800 text-stone-300';
+      });
+      event.target.className = 'mat-flt px-2.5 py-1 rounded-lg text-[11px] font-medium bg-amber-500/25 text-brass border border-brass/40';
+      renderMaterialsGrid(cat);
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const box = document.getElementById('toast-box');
+      document.getElementById('toast-msg').textContent = msg;
+      box.classList.remove('opacity-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => box.classList.add('opacity-0'), 2500);
+    }
+
+    function onWindowResize() {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    }
+
+    // --- MAIN ANIMATION LOOP ---
+    let lastTime = performance.now();
+
+    function animate() {
+      requestAnimationFrame(animate);
+
+      const now = performance.now();
+      const rawDt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+
+      const dt = state.playing ? rawDt * state.speed : 0;
+      state.simTime += dt;
+
+      if (targetCamPos && targetLookAt) {
+        camera.position.lerp(targetCamPos, 0.08);
+        controls.target.lerp(targetLookAt, 0.08);
+        if (camera.position.distanceTo(targetCamPos) < 0.08) {
+          targetCamPos = null;
+          targetLookAt = null;
+        }
+      }
+
+      updateStructuralMechanics(dt);
+      if (state.playing) {
+        updateWeatherAnimations(dt);
+      }
+
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    window.onload = function () {
+      initThree();
+      bindUIControls();
+      renderMaterialsGrid('all');
+      animate();
+    };
+  </script>
+</body>
+</html>
