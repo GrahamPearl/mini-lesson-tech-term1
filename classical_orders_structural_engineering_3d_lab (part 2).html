@@ -1,0 +1,2856 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ARCHITECTONICA // Classical Orders & Structural Mechanics 3D Lab</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <!-- Three.js & OrbitControls -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            serif: ['Cinzel', 'serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            travertine: {
+              50: '#fbf9f5',
+              100: '#f5f0e6',
+              200: '#e8dec8',
+              300: '#d7c5a3',
+              400: '#c4a87a',
+              500: '#b38e59',
+              600: '#9a7446',
+              700: '#7d5b39',
+              800: '#674b32',
+              900: '#553f2c',
+            },
+            obsidian: {
+              850: '#13161c',
+              900: '#0d1015',
+              950: '#080a0e',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Custom Scrollbars & Range Sliders */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0d1015; }
+    ::-webkit-scrollbar-thumb { background: #2c3340; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #b38e59; }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 5px;
+      border-radius: 999px;
+      background: #1e2430;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      margin-top: -5px;
+      background-color: #d7c5a3;
+      height: 15px;
+      width: 15px;
+      border-radius: 50%;
+      border: 2px solid #0d1015;
+      box-shadow: 0 0 8px rgba(215, 197, 163, 0.5);
+      transition: transform 0.15s ease, background-color 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.18);
+      background-color: #f5f0e6;
+    }
+
+    .glass-panel {
+      background: rgba(13, 16, 21, 0.84);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(215, 197, 163, 0.14);
+    }
+
+    .callout-pin {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      pointer-events: auto;
+      transition: opacity 0.25s ease, transform 0.2s ease;
+    }
+
+    @keyframes pulseRing {
+      0% { transform: scale(0.9); opacity: 0.9; }
+      70% { transform: scale(1.8); opacity: 0; }
+      100% { transform: scale(1.8); opacity: 0; }
+    }
+    .pulse-dot::after {
+      content: '';
+      position: absolute;
+      inset: -3px;
+      border-radius: 9999px;
+      border: 1.5px solid #d7c5a3;
+      animation: pulseRing 2s infinite;
+    }
+  </style>
+</head>
+<body class="bg-obsidian-950 text-slate-200 font-sans antialiased overflow-hidden select-none h-screen w-screen flex flex-col">
+
+  <!-- TOP NAVIGATION BAR -->
+  <header class="h-14 glass-panel border-b border-travertine-400/15 px-3 sm:px-5 flex items-center justify-between z-30 shrink-0">
+    <div class="flex items-center gap-3">
+      <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-travertine-400 to-travertine-700 flex items-center justify-center shadow-lg shadow-travertine-500/20">
+        <!-- Classical Column Icon SVG -->
+        <svg class="w-5 h-5 text-obsidian-950" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M4 3h16v2H4V3zm1 3h14c0 1.5-1.2 2.5-2.5 2.5H7.5C6.2 8.5 5 7.5 5 6zm2.5 3.5h2v9h-2v-9zm3.5 0h2v9h-2v-9zm3.5 0h2v9h-2v-9zM5 19.5h14V21H5v-1.5z"/>
+        </svg>
+      </div>
+      <div>
+        <h1 class="font-serif text-sm sm:text-base font-bold tracking-wider text-travertine-200 leading-tight">ARCHITECTONICA</h1>
+        <p class="text-[10px] sm:text-xs text-slate-400 hidden sm:block">Classical Orders &amp; Structural Mechanics Lab</p>
+      </div>
+    </div>
+
+    <!-- Primary Navigation Tabs -->
+    <nav class="flex items-center gap-1 sm:gap-2 bg-obsidian-900/90 p-1 rounded-xl border border-slate-800/80 overflow-x-auto max-w-[60vw] sm:max-w-none">
+      <button onclick="switchMainView('lab')" id="nav-lab" class="nav-tab px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs font-medium transition-all bg-travertine-500/20 text-travertine-200 border border-travertine-400/30 whitespace-nowrap">
+        3D Lab &amp; Physics
+      </button>
+      <button onclick="switchMainView('joints')" id="nav-joints" class="nav-tab px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs font-medium text-slate-400 hover:text-slate-200 transition-all whitespace-nowrap">
+        Joints &amp; Drum Mechanics
+      </button>
+      <button onclick="switchMainView('history')" id="nav-history" class="nav-tab px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs font-medium text-slate-400 hover:text-slate-200 transition-all whitespace-nowrap">
+        Historical Sources
+      </button>
+      <button onclick="switchMainView('videos')" id="nav-videos" class="nav-tab px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs font-medium text-slate-400 hover:text-slate-200 transition-all whitespace-nowrap">
+        Engineering Videos
+      </button>
+      <button onclick="switchMainView('precedents')" id="nav-precedents" class="nav-tab px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs font-medium text-slate-400 hover:text-slate-200 transition-all whitespace-nowrap">
+        Modern Precedents
+      </button>
+    </nav>
+
+    <!-- Sidebar Toggles (Mobile & Desktop) -->
+    <div id="lab-sidebar-toggles" class="flex items-center gap-1.5">
+      <button onclick="toggleDrawer('left')" title="Toggle Order & Dimensions Panel" class="p-2 rounded-lg bg-slate-800/70 hover:bg-slate-700 text-travertine-300 text-xs flex items-center gap-1.5 border border-slate-700/60">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h10M4 18h14"/></svg>
+        <span class="hidden md:inline">Orders</span>
+      </button>
+      <button onclick="toggleDrawer('right')" title="Toggle Structural Forces & Seismic Panel" class="p-2 rounded-lg bg-slate-800/70 hover:bg-slate-700 text-travertine-300 text-xs flex items-center gap-1.5 border border-slate-700/60">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+        <span class="hidden md:inline">Forces</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT WORKSPACE -->
+  <main class="relative flex-1 w-full h-full overflow-hidden">
+
+    <!-- ========================================================= -->
+    <!-- VIEW 1: INTERACTIVE 3D ARCHITECTURAL & STRUCTURAL LAB     -->
+    <!-- ========================================================= -->
+    <section id="view-lab" class="relative w-full h-full">
+      <!-- 3D WebGL Canvas Container -->
+      <div id="canvas-container" class="absolute inset-0 w-full h-full cursor-grab active:cursor-grabbing"></div>
+
+      <!-- 3D Projected Callout Pins Overlay -->
+      <div id="callout-layer" class="absolute inset-0 pointer-events-none overflow-hidden z-10">
+        <!-- Dynamically positioned callout badges -->
+      </div>
+
+      <!-- Top-Center Scene Mode & Camera Focus Bar -->
+      <div class="absolute top-3 left-1/2 -translate-x-1/2 z-20 flex flex-wrap items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-2xl glass-panel shadow-xl max-w-[95vw]">
+        <!-- Environment Mode Switch -->
+        <div class="flex items-center bg-obsidian-950/90 rounded-xl p-0.5 border border-slate-800">
+          <button onclick="setSceneMode('studio')" id="btn-mode-studio" class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-travertine-500 text-obsidian-950 font-semibold transition">
+            Single Column
+          </button>
+          <button onclick="setSceneMode('temple')" id="btn-mode-temple" class="px-2.5 py-1 rounded-lg text-[11px] font-medium text-slate-300 hover:text-white transition">
+            Temple Portico + Scale
+          </button>
+        </div>
+
+        <div class="h-4 w-[1px] bg-slate-700/70 hidden sm:block"></div>
+
+        <!-- Component Zoom Focus Buttons -->
+        <div class="flex items-center gap-1">
+          <span class="text-[10px] uppercase tracking-wider text-slate-400 px-1 hidden lg:inline">Zoom:</span>
+          <button onclick="focusCamera('full')" class="cam-btn px-2 py-1 rounded-lg text-[11px] bg-slate-800/80 hover:bg-travertine-500/30 text-slate-200 border border-slate-700/60 transition">Full</button>
+          <button onclick="focusCamera('capital')" class="cam-btn px-2 py-1 rounded-lg text-[11px] bg-slate-800/80 hover:bg-travertine-500/30 text-slate-200 border border-slate-700/60 transition">Capital</button>
+          <button onclick="focusCamera('shaft')" class="cam-btn px-2 py-1 rounded-lg text-[11px] bg-slate-800/80 hover:bg-travertine-500/30 text-slate-200 border border-slate-700/60 transition">Shaft &amp; Flutes</button>
+          <button onclick="focusCamera('base')" class="cam-btn px-2 py-1 rounded-lg text-[11px] bg-slate-800/80 hover:bg-travertine-500/30 text-slate-200 border border-slate-700/60 transition">Base</button>
+        </div>
+
+        <div class="h-4 w-[1px] bg-slate-700/70 hidden sm:block"></div>
+
+        <!-- Visual Overlays Toggles -->
+        <div class="flex items-center gap-1">
+          <button onclick="toggleStressHeatmap()" id="btn-heatmap" class="px-2 py-1 rounded-lg text-[11px] bg-slate-800/80 hover:bg-slate-700 text-amber-300 border border-slate-700/60 transition flex items-center gap-1">
+            <span class="w-2 h-2 rounded-full bg-amber-400"></span> Stress Map
+          </button>
+          <button onclick="toggleCallouts()" id="btn-callouts" class="px-2 py-1 rounded-lg text-[11px] bg-travertine-500/20 text-travertine-200 border border-travertine-400/40 transition">
+            Labels
+          </button>
+          <button onclick="toggleXrayDrums()" id="btn-xray" class="px-2 py-1 rounded-lg text-[11px] bg-slate-800/80 hover:bg-slate-700 text-cyan-300 border border-slate-700/60 transition">
+            Drum Joints
+          </button>
+          <button onclick="toggleExplodeDrums()" id="btn-explode" class="px-2 py-1 rounded-lg text-[11px] bg-slate-800/80 hover:bg-slate-700 text-travertine-300 border border-slate-700/60 transition">
+            Explode / Cutaway
+          </button>
+        </div>
+      </div>
+
+      <!-- LEFT SIDEBAR: CLASSICAL ORDERS & GEOMETRIC PROPORTIONS -->
+      <aside id="drawer-left" class="absolute top-16 sm:top-3 left-3 bottom-16 w-80 max-w-[88vw] glass-panel rounded-2xl z-20 flex flex-col shadow-2xl transition-transform duration-300 overflow-hidden">
+        <div class="p-3.5 border-b border-slate-800/80 flex items-center justify-between">
+          <div>
+            <span class="text-[10px] font-mono uppercase tracking-widest text-travertine-400">Classical Canon</span>
+            <h2 class="font-serif text-sm font-semibold text-white">Order &amp; Anatomy</h2>
+          </div>
+          <button onclick="toggleDrawer('left')" class="text-slate-400 hover:text-white p-1 rounded-lg">✕</button>
+        </div>
+
+        <div class="flex-1 overflow-y-auto p-3.5 space-y-4">
+          <!-- Tradition Filter -->
+          <div>
+            <label class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 block mb-1.5">1. Select Classical Order (8 Orders)</label>
+            <div class="grid grid-cols-2 gap-1.5 mb-2">
+              <div class="col-span-2 text-[10px] font-mono text-travertine-400/90 uppercase tracking-wider pt-1">Hellenic (Greek) Orders</div>
+              <button onclick="selectOrder('greek_doric')" data-order="greek_doric" class="order-btn px-2.5 py-2 rounded-xl text-left text-xs border transition bg-travertine-500/20 border-travertine-400 text-white">
+                <div class="font-semibold">Greek Doric</div>
+                <div class="text-[10px] text-slate-400">No base • 20 flutes • 5.5D</div>
+              </button>
+              <button onclick="selectOrder('greek_ionic')" data-order="greek_ionic" class="order-btn px-2.5 py-2 rounded-xl text-left text-xs border border-slate-800 bg-obsidian-900/70 hover:border-slate-600 text-slate-300 transition">
+                <div class="font-semibold">Greek Ionic</div>
+                <div class="text-[10px] text-slate-400">Attic base • Volutes • 9D</div>
+              </button>
+              <button onclick="selectOrder('greek_corinthian')" data-order="greek_corinthian" class="order-btn col-span-2 px-2.5 py-2 rounded-xl text-left text-xs border border-slate-800 bg-obsidian-900/70 hover:border-slate-600 text-slate-300 transition">
+                <div class="font-semibold">Greek Corinthian</div>
+                <div class="text-[10px] text-slate-400">Acanthus bell capital • 24 flutes • 10D</div>
+              </button>
+
+              <div class="col-span-2 text-[10px] font-mono text-travertine-400/90 uppercase tracking-wider pt-2">Roman Imperial Orders</div>
+              <button onclick="selectOrder('roman_tuscan')" data-order="roman_tuscan" class="order-btn px-2.5 py-2 rounded-xl text-left text-xs border border-slate-800 bg-obsidian-900/70 hover:border-slate-600 text-slate-300 transition">
+                <div class="font-semibold">Roman Tuscan</div>
+                <div class="text-[10px] text-slate-400">Unfluted • Sturdy • 7D</div>
+              </button>
+              <button onclick="selectOrder('roman_doric')" data-order="roman_doric" class="order-btn px-2.5 py-2 rounded-xl text-left text-xs border border-slate-800 bg-obsidian-900/70 hover:border-slate-600 text-slate-300 transition">
+                <div class="font-semibold">Roman Doric</div>
+                <div class="text-[10px] text-slate-400">Molded base • Necking • 8D</div>
+              </button>
+              <button onclick="selectOrder('roman_ionic')" data-order="roman_ionic" class="order-btn px-2.5 py-2 rounded-xl text-left text-xs border border-slate-800 bg-obsidian-900/70 hover:border-slate-600 text-slate-300 transition">
+                <div class="font-semibold">Roman Ionic</div>
+                <div class="text-[10px] text-slate-400">Angled volutes • 9D</div>
+              </button>
+              <button onclick="selectOrder('roman_corinthian')" data-order="roman_corinthian" class="order-btn px-2.5 py-2 rounded-xl text-left text-xs border border-slate-800 bg-obsidian-900/70 hover:border-slate-600 text-slate-300 transition">
+                <div class="font-semibold">Roman Corinthian</div>
+                <div class="text-[10px] text-slate-400">Ornate modillions • 10D</div>
+              </button>
+              <button onclick="selectOrder('roman_composite')" data-order="roman_composite" class="order-btn col-span-2 px-2.5 py-2 rounded-xl text-left text-xs border border-slate-800 bg-obsidian-900/70 hover:border-slate-600 text-slate-300 transition">
+                <div class="font-semibold">Roman Composite</div>
+                <div class="text-[10px] text-slate-400">Ionic Volutes + Acanthus Leaves • 10D</div>
+              </button>
+            </div>
+          </div>
+
+          <!-- Active Order Architectural Notes -->
+          <div id="order-info-card" class="p-3 rounded-xl bg-obsidian-900/90 border border-travertine-500/25 space-y-1.5">
+            <div class="flex items-center justify-between">
+              <span id="info-order-title" class="font-serif text-xs font-bold text-travertine-300">Greek Doric Order</span>
+              <span id="info-order-origin" class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-travertine-500/20 text-travertine-200">c. 600 BCE</span>
+            </div>
+            <p id="info-order-desc" class="text-[11px] text-slate-300 leading-relaxed">
+              The oldest and sturdiest Hellenic order. Rests directly on the stylobate without a base, featuring 20 concave flutes meeting at sharp arrises and a cushion-like echinus beneath a square abacus.
+            </p>
+            <div class="grid grid-cols-3 gap-1 pt-1 text-center font-mono text-[10px]">
+              <div class="bg-obsidian-950/80 p-1.5 rounded-lg">
+                <div class="text-slate-400">Base</div>
+                <div id="ratio-base" class="text-travertine-200 font-semibold">0.00 D</div>
+              </div>
+              <div class="bg-obsidian-950/80 p-1.5 rounded-lg">
+                <div class="text-slate-400">Shaft</div>
+                <div id="ratio-shaft" class="text-travertine-200 font-semibold">5.00 D</div>
+              </div>
+              <div class="bg-obsidian-950/80 p-1.5 rounded-lg">
+                <div class="text-slate-400">Capital</div>
+                <div id="ratio-capital" class="text-travertine-200 font-semibold">0.50 D</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Parametric Dimensions (Base vs Shaft vs Capital) -->
+          <div class="space-y-3 pt-1">
+            <div class="flex items-center justify-between">
+              <label class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">2. Structural Dimensions</label>
+              <button onclick="resetOrderDimensions()" class="text-[10px] text-travertine-400 hover:underline">Reset Canon</button>
+            </div>
+
+            <!-- Shaft Diameter (Module D) -->
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="text-slate-300">Lower Diameter (D)</span>
+                <span id="val-diameter" class="font-mono text-travertine-300">1.20 m</span>
+              </div>
+              <input type="range" id="slider-diameter" min="0.6" max="2.2" step="0.05" value="1.20" class="w-full" oninput="updateGeometryParams()" />
+            </div>
+
+            <!-- Shaft Height -->
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="text-slate-300">Shaft Height (H<sub>s</sub>)</span>
+                <span id="val-shaftHeight" class="font-mono text-travertine-300">6.60 m</span>
+              </div>
+              <input type="range" id="slider-shaftHeight" min="3.5" max="13.5" step="0.1" value="6.60" class="w-full" oninput="updateGeometryParams()" />
+            </div>
+
+            <!-- Base Height -->
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="text-slate-300">Base Height &amp; Plinth</span>
+                <span id="val-baseHeight" class="font-mono text-travertine-300">0.00 m</span>
+              </div>
+              <input type="range" id="slider-baseHeight" min="0.0" max="1.4" step="0.05" value="0.00" class="w-full" oninput="updateGeometryParams()" />
+            </div>
+
+            <!-- Capital Scale -->
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="text-slate-300">Capital Height &amp; Spread</span>
+                <span id="val-capitalScale" class="font-mono text-travertine-300">1.00×</span>
+              </div>
+              <input type="range" id="slider-capitalScale" min="0.6" max="1.6" step="0.05" value="1.00" class="w-full" oninput="updateGeometryParams()" />
+            </div>
+
+            <!-- Entasis Curve -->
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="text-slate-300">Entasis (Optical Swell)</span>
+                <span id="val-entasis" class="font-mono text-travertine-300">3.5%</span>
+              </div>
+              <input type="range" id="slider-entasis" min="0" max="10" step="0.5" value="3.5" class="w-full" oninput="updateGeometryParams()" />
+            </div>
+
+            <!-- Fluting Depth -->
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="text-slate-300">Fluting Depth (<span id="val-fluteCount">20</span> flutes)</span>
+                <span id="val-fluteDepth" class="font-mono text-travertine-300">100%</span>
+              </div>
+              <input type="range" id="slider-fluteDepth" min="0" max="150" step="10" value="100" class="w-full" oninput="updateGeometryParams()" />
+            </div>
+          </div>
+
+          <!-- Shaft Construction Mode & Joint Engineering Controls -->
+          <div class="space-y-3 pt-3 border-t border-slate-800/80">
+            <label class="text-[11px] font-semibold uppercase tracking-wider text-travertine-300 block">3. Shaft Construction &amp; Jointing</label>
+
+            <div class="grid grid-cols-2 gap-1.5 bg-obsidian-950/90 p-1 rounded-xl border border-slate-800">
+              <button onclick="setConstructionMode('stacked')" id="btn-const-stacked" class="px-2 py-1.5 rounded-lg text-[11px] font-semibold bg-travertine-500 text-obsidian-950 transition">
+                Stacked Drums
+              </button>
+              <button onclick="setConstructionMode('monolith')" id="btn-const-monolith" class="px-2 py-1.5 rounded-lg text-[11px] font-medium text-slate-300 hover:text-white transition">
+                Solid Monolith
+              </button>
+            </div>
+
+            <div id="stacked-joint-controls" class="space-y-3">
+              <div>
+                <div class="flex justify-between text-xs mb-1">
+                  <span class="text-slate-300">Drum Count (<span id="val-drumHeight">0.89m</span>/drum)</span>
+                  <span id="val-drumCount" class="font-mono text-travertine-300">7 drums</span>
+                </div>
+                <input type="range" id="slider-drumCount" min="3" max="12" step="1" value="7" class="w-full" oninput="updateJointParams()" />
+              </div>
+
+              <div>
+                <label class="text-[11px] text-slate-400 block mb-1">Joint Mechanism Type</label>
+                <select id="select-jointMechanism" onchange="updateJointParams()" class="w-full bg-obsidian-950 border border-slate-700/80 rounded-xl px-2.5 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-travertine-400">
+                  <option value="combined" selected>Combined Classical (Anathyrosis + Empolon + Lead)</option>
+                  <option value="empolon">Mortise &amp; Bronze Empolon Dowel</option>
+                  <option value="dovetail">Lead-Poured Dovetail Clamp Key</option>
+                  <option value="lead_cushion">Lead Sheet Stress Cushion (Hypothema)</option>
+                </select>
+              </div>
+
+              <div>
+                <div class="flex justify-between text-xs mb-1">
+                  <span class="text-slate-300">Joint Friction &amp; Interlock (μ)</span>
+                  <span id="val-jointFriction" class="font-mono text-travertine-300">0.55</span>
+                </div>
+                <input type="range" id="slider-jointFriction" min="0.20" max="0.90" step="0.05" value="0.55" class="w-full" oninput="updateJointParams()" />
+              </div>
+
+              <div>
+                <div class="flex justify-between text-xs mb-1">
+                  <span class="text-slate-300">Cushion Compliance (Lead/Bronze)</span>
+                  <span id="val-cushionCompliance" class="font-mono text-cyan-300">45%</span>
+                </div>
+                <input type="range" id="slider-cushionCompliance" min="0" max="100" step="5" value="45" class="w-full" oninput="updateJointParams()" />
+              </div>
+            </div>
+
+            <div id="monolith-note-card" class="hidden p-2.5 rounded-xl bg-obsidian-900/90 border border-slate-800 text-[11px] text-slate-300 leading-relaxed">
+              <strong class="text-travertine-300">Solid Monolithic Shaft:</strong> Single continuous stone block from base/stylobate to capital necking. Eliminates horizontal bed seams and drum slip, but carries higher continuous bending tension and lacks multi-drum rocking damping.
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- RIGHT SIDEBAR: FORCES, WIND, EARTHQUAKE & TELEMETRY -->
+      <aside id="drawer-right" class="absolute top-16 sm:top-3 right-3 bottom-16 w-80 max-w-[88vw] glass-panel rounded-2xl z-20 flex flex-col shadow-2xl transition-transform duration-300 overflow-hidden">
+        <div class="p-3.5 border-b border-slate-800/80 flex items-center justify-between">
+          <div>
+            <span class="text-[10px] font-mono uppercase tracking-widest text-amber-400">Structural Mechanics</span>
+            <h2 class="font-serif text-sm font-semibold text-white">Loads &amp; Seismic Lab</h2>
+          </div>
+          <button onclick="toggleDrawer('right')" class="text-slate-400 hover:text-white p-1 rounded-lg">✕</button>
+        </div>
+
+        <div class="flex-1 overflow-y-auto p-3.5 space-y-4">
+          <!-- Real-Time Structural Telemetry Card -->
+          <div class="p-3 rounded-xl bg-obsidian-900/95 border border-slate-800 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-[10px] font-mono uppercase text-slate-400">Structural Status</span>
+              <span id="status-badge" class="px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
+                STABLE • FoS 4.8
+              </span>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2 font-mono text-[11px]">
+              <div class="bg-obsidian-950/90 p-2 rounded-lg border border-slate-800/70">
+                <div class="text-[9px] text-slate-400">Compressive Stress (σ)</div>
+                <div id="tele-stress" class="text-white font-semibold mt-0.5">1.84 MPa</div>
+                <div class="text-[9px] text-slate-500">Marble Limit: ~65 MPa</div>
+              </div>
+              <div class="bg-obsidian-950/90 p-2 rounded-lg border border-slate-800/70">
+                <div class="text-[9px] text-slate-400">Slenderness (H / D)</div>
+                <div id="tele-slenderness" class="text-travertine-300 font-semibold mt-0.5">5.50</div>
+                <div class="text-[9px] text-slate-500">Euler Buckling Index</div>
+              </div>
+              <div class="bg-obsidian-950/90 p-2 rounded-lg border border-slate-800/70">
+                <div class="text-[9px] text-slate-400">Base Moment (M)</div>
+                <div id="tele-moment" class="text-amber-300 font-semibold mt-0.5">142 kN·m</div>
+                <div class="text-[9px] text-slate-500">Lateral + Eccentric</div>
+              </div>
+              <div class="bg-obsidian-950/90 p-2 rounded-lg border border-slate-800/70">
+                <div class="text-[9px] text-slate-400">Drum Joint Drift</div>
+                <div id="tele-drift" class="text-cyan-300 font-semibold mt-0.5">0.4 mm</div>
+                <div class="text-[9px] text-slate-500">Empolia Pin Shear</div>
+              </div>
+              <div class="bg-obsidian-950/90 p-2 rounded-lg border border-slate-800/70">
+                <div class="text-[9px] text-slate-400">Hysteretic Damping (ξ)</div>
+                <div id="tele-damping" class="text-emerald-300 font-semibold mt-0.5">8.4%</div>
+                <div id="tele-damping-sub" class="text-[9px] text-slate-500">Stacked Drum Rocking</div>
+              </div>
+              <div class="bg-obsidian-950/90 p-2 rounded-lg border border-slate-800/70">
+                <div class="text-[9px] text-slate-400">Bed Shear vs. Capacity</div>
+                <div id="tele-shear-ratio" class="text-amber-200 font-semibold mt-0.5">18% / 100%</div>
+                <div id="tele-shear-sub" class="text-[9px] text-slate-500">Friction + Dowel/Clamp</div>
+              </div>
+            </div>
+
+            <!-- Stress Utilization Bar -->
+            <div>
+              <div class="flex justify-between text-[10px] text-slate-400 mb-1">
+                <span>Overturning &amp; Tensile Utilization</span>
+                <span id="tele-util-pct" class="font-mono text-slate-200">21%</span>
+              </div>
+              <div class="w-full h-2 bg-obsidian-950 rounded-full overflow-hidden border border-slate-800">
+                <div id="tele-util-bar" class="h-full bg-gradient-to-r from-emerald-500 via-amber-400 to-rose-500 transition-all duration-150" style="width: 21%"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Applied Forces Controls -->
+          <div class="space-y-3">
+            <label class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 block">1. Entablature &amp; Axial Load</label>
+
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="text-slate-300">Vertical Axial Load (P)</span>
+                <span id="val-axialLoad" class="font-mono text-amber-300">850 kN</span>
+              </div>
+              <input type="range" id="slider-axialLoad" min="100" max="4500" step="50" value="850" class="w-full" oninput="updateForceParams()" />
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="text-slate-300">Load Eccentricity Angle</span>
+                <span id="val-forceAngle" class="font-mono text-amber-300">0°</span>
+              </div>
+              <input type="range" id="slider-forceAngle" min="-25" max="25" step="1" value="0" class="w-full" oninput="updateForceParams()" />
+            </div>
+          </div>
+
+          <!-- Wind Force Controls -->
+          <div class="space-y-3 pt-2 border-t border-slate-800/80">
+            <label class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 block">2. Aerodynamic Wind Load</label>
+
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="text-slate-300">Wind Intensity</span>
+                <span id="val-windSpeed" class="font-mono text-cyan-300">35 km/h</span>
+              </div>
+              <input type="range" id="slider-windSpeed" min="0" max="180" step="5" value="35" class="w-full" oninput="updateForceParams()" />
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="text-slate-300">Wind Azimuth Angle</span>
+                <span id="val-windAngle" class="font-mono text-cyan-300">0° (West)</span>
+              </div>
+              <input type="range" id="slider-windAngle" min="0" max="360" step="15" value="0" class="w-full" oninput="updateForceParams()" />
+            </div>
+          </div>
+
+          <!-- Earthquake Seismic Simulator -->
+          <div class="space-y-3 pt-2 border-t border-slate-800/80">
+            <div class="flex items-center justify-between">
+              <label class="text-[11px] font-semibold uppercase tracking-wider text-rose-400">3. Seismic Earthquake Lab</label>
+              <button onclick="toggleEarthquake()" id="btn-quake-toggle" class="px-2.5 py-1 rounded-lg text-[11px] font-mono font-semibold bg-rose-500/20 text-rose-300 border border-rose-500/40 hover:bg-rose-500/30 transition">
+                ACTIVATE QUAKE
+              </button>
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="text-slate-300">Seismic Intensity (PGA)</span>
+                <span id="val-quakeMag" class="font-mono text-rose-300">0.45 g (M 6.8)</span>
+              </div>
+              <input type="range" id="slider-quakeMag" min="0.1" max="1.2" step="0.05" value="0.45" class="w-full" oninput="updateForceParams()" />
+            </div>
+
+            <div class="p-2.5 rounded-xl bg-rose-950/25 border border-rose-500/20 text-[11px] text-slate-300 leading-relaxed">
+              <strong class="text-rose-300">Multi-Drum Seismic Dissipation:</strong> Classical columns are stacked dry-stone drums joined by cedar/bronze <em>empolia</em> dowels. During earthquakes, drums rock and slide slightly, lengthening the natural period and preventing brittle fracture.
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- BOTTOM SIMULATION PLAYBACK & TIMING CONTROL BAR -->
+      <div class="absolute bottom-3 left-1/2 -translate-x-1/2 z-20 glass-panel rounded-2xl px-3.5 py-2 flex items-center gap-2 sm:gap-3 shadow-2xl border border-travertine-400/20 max-w-[95vw]">
+        <button onclick="togglePlayPause()" id="btn-play-pause" class="w-8 h-8 rounded-xl bg-travertine-500 hover:bg-travertine-400 text-obsidian-950 flex items-center justify-center font-bold transition shadow">
+          <!-- Pause Icon (active by default) -->
+          <svg id="icon-pause" class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+          <svg id="icon-play" class="w-4 h-4 hidden" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+        </button>
+
+        <button onclick="stepSimulation()" title="Step Forward 0.1s" class="px-2 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-mono border border-slate-700">
+          Step +
+        </button>
+
+        <button onclick="resetSimulation()" title="Reset Forces & Camera" class="px-2 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-mono border border-slate-700">
+          Reset
+        </button>
+
+        <div class="h-5 w-[1px] bg-slate-700"></div>
+
+        <!-- Speed Multiplier -->
+        <div class="flex items-center gap-1">
+          <span class="text-[10px] text-slate-400 uppercase font-mono hidden sm:inline">Speed:</span>
+          <button onclick="setSimSpeed(0.25)" class="speed-btn px-1.5 py-1 rounded text-[11px] font-mono text-slate-400 hover:text-white">0.25×</button>
+          <button onclick="setSimSpeed(0.5)" class="speed-btn px-1.5 py-1 rounded text-[11px] font-mono text-slate-400 hover:text-white">0.5×</button>
+          <button onclick="setSimSpeed(1)" class="speed-btn px-1.5 py-1 rounded text-[11px] font-mono bg-travertine-500/25 text-travertine-200 border border-travertine-400/30">1×</button>
+          <button onclick="setSimSpeed(2)" class="speed-btn px-1.5 py-1 rounded text-[11px] font-mono text-slate-400 hover:text-white">2×</button>
+        </div>
+
+        <div class="h-5 w-[1px] bg-slate-700 hidden md:block"></div>
+
+        <!-- Simulation Clock -->
+        <div class="hidden md:flex items-center gap-1.5 font-mono text-xs text-slate-300">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" id="sim-status-dot"></span>
+          <span id="sim-clock">T+ 00.0s</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- VIEW 1B: STACKED DRUMS VS. MONOLITH & JOINT MECHANICS TAB  -->
+    <!-- ========================================================= -->
+    <section id="view-joints" class="hidden w-full h-full overflow-y-auto bg-obsidian-950 p-4 sm:p-8">
+      <div class="max-w-6xl mx-auto space-y-8 pb-16">
+        <div class="border-b border-slate-800 pb-6 flex flex-col md:flex-row md:items-end justify-between gap-4">
+          <div>
+            <span class="text-xs font-mono uppercase tracking-widest text-travertine-400">Structural Joinery, Stress Absorption &amp; Seismic Damping</span>
+            <h2 class="font-serif text-2xl sm:text-3xl font-bold text-white mt-1">Stacked Stone Drums vs. Solid Monolithic Columns</h2>
+            <p class="text-sm text-slate-400 mt-2 max-w-3xl">
+              Why classical builders stacked segmented drums with precision bed joints and metallic hardware instead of carving every column from a single stone block—and how modern structural engineering evaluates both strategies.
+            </p>
+          </div>
+          <button onclick="switchMainView('lab'); setConstructionMode('stacked'); toggleExplodeDrums();" class="px-4 py-2.5 rounded-xl bg-travertine-500 hover:bg-travertine-400 text-obsidian-950 text-xs font-bold transition shrink-0">
+            Inspect Exploded Joints in 3D Lab →
+          </button>
+        </div>
+
+        <!-- Stacked Drums vs Solid Monolith Comparison Matrix -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <div class="p-6 rounded-2xl bg-obsidian-900 border border-travertine-500/30 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-mono uppercase text-travertine-300">Segmented Masonry Strategy</span>
+              <span class="px-2.5 py-0.5 rounded-full text-[10px] font-mono bg-travertine-500/20 text-travertine-200">Stacked Stone Drums</span>
+            </div>
+            <h3 class="font-serif text-xl font-bold text-white">Multi-Drum Columns &amp; Damped Rocking</h3>
+            <ul class="space-y-2.5 text-xs text-slate-300 leading-relaxed">
+              <li><strong class="text-travertine-200">Quarrying &amp; Transport Efficiency:</strong> Shorter drums (typically 0.6m–1.2m high) were easier to extract without hidden bedding flaws, haul up steep slopes, and hoist with wooden block-and-tackle cranes.</li>
+              <li><strong class="text-travertine-200">Seismic Energy Dissipation:</strong> During strong ground motion, horizontal drum interfaces rock and micro-slip, shifting the structural period and dissipating kinetic energy through friction and hysteretic damping rather than sudden brittle collapse.</li>
+              <li><strong class="text-travertine-200">Engineering Trade-Offs:</strong> Introduces horizontal shear planes, localized edge spalling if rocking angles become excessive, and potential drum offset if lateral shear exceeds friction plus dowel/clamp resistance.</li>
+            </ul>
+          </div>
+
+          <div class="p-6 rounded-2xl bg-obsidian-900 border border-slate-800 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-mono uppercase text-cyan-300">Single-Shaft Strategy</span>
+              <span class="px-2.5 py-0.5 rounded-full text-[10px] font-mono bg-cyan-500/15 text-cyan-200">Solid Monolith</span>
+            </div>
+            <h3 class="font-serif text-xl font-bold text-white">Monolithic Shafts &amp; Continuous Flexure</h3>
+            <ul class="space-y-2.5 text-xs text-slate-300 leading-relaxed">
+              <li><strong class="text-cyan-200">Zero Horizontal Bed Joints:</strong> Eliminates drum-to-drum sliding seams and provides uninterrupted axial and flexural continuity—favored by Egyptian obelisk/temple traditions and Roman Imperial granite/porphyry porticos.</li>
+              <li><strong class="text-cyan-200">Bending &amp; Tensile Vulnerability:</strong> Under severe lateral wind or earthquake bending moments, unreinforced stone monoliths can develop flexural tension cracks or suffer catastrophic toppling/fracture once overturned past their base stability limit.</li>
+              <li><strong class="text-cyan-200">Quarrying &amp; Logistics Limits:</strong> Requires defect-free massive rock strata, specialized heavy rigging, and long-haul transport (e.g., Egyptian granite monoliths shipped to Rome).</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Detailed Jointing & Stress-Absorption Mechanisms -->
+        <div>
+          <h3 class="font-serif text-xl font-semibold text-travertine-200 mb-4">Jointing &amp; Stress-Absorption Mechanisms Between Drums</h3>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="p-5 rounded-2xl bg-obsidian-900/90 border border-slate-800 space-y-2">
+              <div class="text-xs font-mono text-travertine-400">01 // PERIMETER BEARING &amp; EDGE PROTECTION</div>
+              <h4 class="font-serif text-base font-bold text-white">Anathyrosis Contact Ring</h4>
+              <p class="text-xs text-slate-300 leading-relaxed">
+                Masons dressed a smooth, precision-flat outer perimeter band (<em>anathyrosis</em>) on drum faces while slightly hollowing the inner core. This guarantees true contact along the load-bearing rim, speeds up fine fitting, and prevents high-pressure edge spalling when drums tilt slightly.
+              </p>
+            </div>
+
+            <div class="p-5 rounded-2xl bg-obsidian-900/90 border border-slate-800 space-y-2">
+              <div class="text-xs font-mono text-amber-400">02 // CENTER ALIGNMENT &amp; SHEAR PIN</div>
+              <h4 class="font-serif text-base font-bold text-white">Mortise &amp; Bronze / Timber Empolon Dowel</h4>
+              <p class="text-xs text-slate-300 leading-relaxed">
+                A central square or cylindrical socket (<em>empolion</em>) in opposing drum faces received a hardwood or bronze dowel/pin (<em>empolon</em>), often seated in lead. It locks drum centers during assembly and resists horizontal shear displacement while allowing controlled micro-rotation.
+              </p>
+            </div>
+
+            <div class="p-5 rounded-2xl bg-obsidian-900/90 border border-slate-800 space-y-2">
+              <div class="text-xs font-mono text-rose-400">03 // TENSION &amp; SEPARATION RESISTANCE</div>
+              <h4 class="font-serif text-base font-bold text-white">Dovetail Clamp Key Poured in Molten Lead</h4>
+              <p class="text-xs text-slate-300 leading-relaxed">
+                Recessed dovetail or H-shaped channels carved across joint interfaces held bronze, iron, or timber cramps locked with poured molten lead. Lead filled micro-voids, protected iron from corrosion, and resisted tensile opening or lateral separation across joints.
+              </p>
+            </div>
+
+            <div class="p-5 rounded-2xl bg-obsidian-900/90 border border-slate-800 space-y-2">
+              <div class="text-xs font-mono text-cyan-300">04 // INTERLAYER COMPLIANCE &amp; DAMPING</div>
+              <h4 class="font-serif text-base font-bold text-white">Lead Sheet / Bronze / Leather Cushioning</h4>
+              <p class="text-xs text-slate-300 leading-relaxed">
+                Thin sheets of ductile lead or bronze (and historically soft interlayers) placed between stone beds yield plastically under high local asperity pressures. This equalizes microscopic dressing tolerances, lowers peak contact stress, and damps high-frequency shock waves.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Modern Seismic & Conservation Engineering Principles -->
+        <div class="p-6 rounded-2xl bg-obsidian-900/95 border border-slate-800 space-y-3">
+          <div class="text-xs font-mono uppercase text-emerald-400">Modern Structural &amp; Heritage Engineering</div>
+          <h3 class="font-serif text-lg font-bold text-white">Applying Classical Joint Mechanics to Modern Structures &amp; Restoration</h3>
+          <p class="text-xs text-slate-300 leading-relaxed">
+            Modern earthquake engineering directly echoes classical drum physics through <strong>controlled rocking structures</strong>, <strong>base isolation</strong>, and <strong>energy-dissipating dampers</strong>. In Acropolis restoration (such as the Parthenon), engineers re-assemble original marble drums using corrosion-resistant <strong>titanium</strong> dowels and clamps—chosen over traditional iron/lead where expansion or differential stiffness could crack historic marble—preserving authentic rocking behavior while safeguarding structural integrity.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- VIEW 2: HISTORICAL SOURCES & ARCHITECTURAL THEORY         -->
+    <!-- ========================================================= -->
+    <section id="view-history" class="hidden w-full h-full overflow-y-auto bg-obsidian-950 p-4 sm:p-8">
+      <div class="max-w-6xl mx-auto space-y-8 pb-16">
+        <div class="border-b border-slate-800 pb-6">
+          <span class="text-xs font-mono uppercase tracking-widest text-travertine-400">Primary Treatises &amp; Structural Evolution</span>
+          <h2 class="font-serif text-2xl sm:text-3xl font-bold text-white mt-1">Historical Design Theory &amp; Trusted Sources</h2>
+          <p class="text-sm text-slate-400 mt-2 max-w-3xl">
+            How ancient builders translated timber post-and-lintel carpentry into enduring marble monuments, refined optical geometry, and codified modular proportion systems.
+          </p>
+        </div>
+
+        <!-- Evolutionary Timeline & Structural Causes -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+          <div class="p-5 rounded-2xl bg-obsidian-900 border border-slate-800 space-y-2.5">
+            <div class="text-xs font-mono text-travertine-400">01 // LITHIC PETRIFICATION</div>
+            <h3 class="font-serif text-lg font-semibold text-white">From Timber to Stone</h3>
+            <p class="text-xs text-slate-300 leading-relaxed">
+              Early Archaic Greek temples (such as the Temple of Hera at Olympia) utilized oak tree trunks for columns. As timber was gradually replaced with limestone and marble, wooden structural joints were fossilized as ornament: triglyphs represent wooden beam ends, and guttae represent wooden pegs.
+            </p>
+          </div>
+          <div class="p-5 rounded-2xl bg-obsidian-900 border border-slate-800 space-y-2.5">
+            <div class="text-xs font-mono text-travertine-400">02 // OPTICAL REFINEMENTS</div>
+            <h3 class="font-serif text-lg font-semibold text-white">Entasis &amp; Curvature</h3>
+            <p class="text-xs text-slate-300 leading-relaxed">
+              Straight-sided columns appear concave against bright Mediterranean skies. Greek architects introduced <strong>entasis</strong>—a subtle convex swelling peaking around one-third of the shaft height—alongside inward column inclination and corner contraction to eliminate visual illusions of weakness.
+            </p>
+          </div>
+          <div class="p-5 rounded-2xl bg-obsidian-900 border border-slate-800 space-y-2.5">
+            <div class="text-xs font-mono text-travertine-400">03 // ROMAN SYNTHESIS</div>
+            <h3 class="font-serif text-lg font-semibold text-white">Superposition &amp; Concrete</h3>
+            <p class="text-xs text-slate-300 leading-relaxed">
+              While Greeks used columns as primary load-bearing skeletons, Romans combined the trabeated Orders with arched masonry and <em>opus caementicium</em> (Roman concrete), stacking Tuscan, Ionic, and Corinthian orders vertically on multi-story facades like the Colosseum.
+            </p>
+          </div>
+        </div>
+
+        <!-- Authoritative Sources Directory -->
+        <div>
+          <h3 class="font-serif text-xl font-semibold text-travertine-200 mb-4">Canonical Literature &amp; Research Archives</h3>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="p-5 rounded-2xl bg-obsidian-900/90 border border-slate-800 hover:border-travertine-500/40 transition flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between text-xs font-mono text-slate-400 mb-1">
+                  <span>MARCUS VITRUVIUS POLLIO • c. 30–15 BCE</span>
+                  <span class="text-travertine-400">Primary Treatise</span>
+                </div>
+                <h4 class="font-serif text-base font-bold text-white">De Architectura (The Ten Books on Architecture), Books III &amp; IV</h4>
+                <p class="text-xs text-slate-300 mt-2 leading-relaxed">
+                  The sole surviving treatise on architecture from classical antiquity. Establishes the modular diameter system ($D$), anthropomorphic origins of the Doric, Ionic, and Corinthian orders, and proportional rules for temple colonnades (<em>pycnostyle</em> to <em>araeostyle</em>).
+                </p>
+              </div>
+              <div class="mt-4 pt-3 border-t border-slate-800 flex items-center justify-between">
+                <span class="text-[11px] font-mono text-slate-400">Archive: Perseus Digital Library / LacusCurtius</span>
+                <a href="https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Vitruvius/home.html" target="_blank" rel="noopener noreferrer" class="text-xs font-medium text-travertine-300 hover:text-travertine-200 underline">Read English Translation ↗</a>
+              </div>
+            </div>
+
+            <div class="p-5 rounded-2xl bg-obsidian-900/90 border border-slate-800 hover:border-travertine-500/40 transition flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between text-xs font-mono text-slate-400 mb-1">
+                  <span>ANDREA PALLADIO • 1570 CE</span>
+                  <span class="text-travertine-400">Renaissance Codification</span>
+                </div>
+                <h4 class="font-serif text-base font-bold text-white">I Quattro Libri dell'Architettura (The Four Books of Architecture)</h4>
+                <p class="text-xs text-slate-300 mt-2 leading-relaxed">
+                  Systematized the five Roman Orders (Tuscan, Doric, Ionic, Corinthian, Composite) through precise measured woodcuts of Roman ruins, establishing standardized intercolumniation and entablature ratios used across Western neoclassical architecture.
+                </p>
+              </div>
+              <div class="mt-4 pt-3 border-t border-slate-800 flex items-center justify-between">
+                <span class="text-[11px] font-mono text-slate-400">Archive: Library of Congress / RIBA</span>
+                <a href="https://www.loc.gov/item/48035942/" target="_blank" rel="noopener noreferrer" class="text-xs font-medium text-travertine-300 hover:text-travertine-200 underline">View Digitized Plates ↗</a>
+              </div>
+            </div>
+
+            <div class="p-5 rounded-2xl bg-obsidian-900/90 border border-slate-800 hover:border-travertine-500/40 transition flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between text-xs font-mono text-slate-400 mb-1">
+                  <span>J. J. COULTON • 1977</span>
+                  <span class="text-travertine-400">Archaeological Engineering</span>
+                </div>
+                <h4 class="font-serif text-base font-bold text-white">Ancient Greek Architects at Work: Problems of Structure and Design</h4>
+                <p class="text-xs text-slate-300 mt-2 leading-relaxed">
+                  Rigorous investigation into Greek quarrying, lifting tongs, lewis irons, multi-drum lathe turning, and the structural limits of stone architraves under tensile bending stress.
+                </p>
+              </div>
+              <div class="mt-4 pt-3 border-t border-slate-800 flex items-center justify-between">
+                <span class="text-[11px] font-mono text-slate-400">Publisher: Cornell University Press</span>
+                <a href="https://www.worldcat.org/title/2644734" target="_blank" rel="noopener noreferrer" class="text-xs font-medium text-travertine-300 hover:text-travertine-200 underline">WorldCat Record ↗</a>
+              </div>
+            </div>
+
+            <div class="p-5 rounded-2xl bg-obsidian-900/90 border border-slate-800 hover:border-travertine-500/40 transition flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between text-xs font-mono text-slate-400 mb-1">
+                  <span>J. E. GORDON • 1978</span>
+                  <span class="text-travertine-400">Structural Mechanics</span>
+                </div>
+                <h4 class="font-serif text-base font-bold text-white">Structures: Or Why Things Don't Fall Down</h4>
+                <p class="text-xs text-slate-300 mt-2 leading-relaxed">
+                  Foundational analysis of compressive masonry, thrust lines in classical colonnades, Euler buckling in slender columns, and why stone excels in compression yet fails rapidly under eccentric tension.
+                </p>
+              </div>
+              <div class="mt-4 pt-3 border-t border-slate-800 flex items-center justify-between">
+                <span class="text-[11px] font-mono text-slate-400">Topic: Masonry Thrust &amp; Buckling</span>
+                <a href="https://mitpress.mit.edu/" target="_blank" rel="noopener noreferrer" class="text-xs font-medium text-travertine-300 hover:text-travertine-200 underline">Reference Details ↗</a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- VIEW 3: CONSTRUCTION & ENGINEERING VIDEOS                 -->
+    <!-- ========================================================= -->
+    <section id="view-videos" class="hidden w-full h-full overflow-y-auto bg-obsidian-950 p-4 sm:p-8">
+      <div class="max-w-6xl mx-auto space-y-6 pb-16">
+        <div class="border-b border-slate-800 pb-6">
+          <span class="text-xs font-mono uppercase tracking-widest text-travertine-400">Visual Lectures &amp; Field Documentaries</span>
+          <h2 class="font-serif text-2xl sm:text-3xl font-bold text-white mt-1">Ancient Construction &amp; Modern Column Engineering</h2>
+          <p class="text-sm text-slate-400 mt-2 max-w-3xl">
+            Curated educational documentaries illustrating how ancient masons quarried, hoisted, and fluted multi-ton column drums, alongside modern structural engineering analyses of buckling, reinforced concrete, and seismic isolation.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          <!-- Video Card 1 -->
+          <div class="rounded-2xl bg-obsidian-900 border border-slate-800 overflow-hidden flex flex-col justify-between group hover:border-travertine-400/50 transition">
+            <div>
+              <div class="h-40 bg-gradient-to-br from-travertine-900/60 to-obsidian-950 p-5 flex flex-col justify-between relative border-b border-slate-800">
+                <span class="px-2.5 py-1 rounded-md bg-obsidian-950/80 text-travertine-300 font-mono text-[10px] w-fit">ANCIENT CONSTRUCTION</span>
+                <div class="w-12 h-12 rounded-full bg-travertine-500/90 text-obsidian-950 flex items-center justify-center shadow-lg group-hover:scale-110 transition">
+                  <svg class="w-5 h-5 ml-0.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                </div>
+                <span class="text-[11px] font-mono text-slate-300">Acropolis Restoration Service (YSMA)</span>
+              </div>
+              <div class="p-4 space-y-2">
+                <h3 class="font-serif text-base font-bold text-white">How the Parthenon Columns Were Built &amp; Fluted</h3>
+                <p class="text-xs text-slate-400 leading-relaxed">
+                  Detailed engineering breakdown of Pentelic marble quarrying, block-and-tackle wooden cranes, <em>anathyrosis</em> contact bands, central wooden <em>empolia</em> alignment pins, and in-situ carving of 20 Doric flutes.
+                </p>
+              </div>
+            </div>
+            <div class="px-4 pb-4">
+              <a href="https://www.youtube.com/results?search_query=Secrets+of+the+Parthenon+NOVA+column+construction" target="_blank" rel="noopener noreferrer" class="block w-full text-center py-2 rounded-xl bg-travertine-500/20 hover:bg-travertine-500/30 text-travertine-200 text-xs font-medium border border-travertine-400/30 transition">
+                Watch Documentary on YouTube ↗
+              </a>
+            </div>
+          </div>
+
+          <!-- Video Card 2 -->
+          <div class="rounded-2xl bg-obsidian-900 border border-slate-800 overflow-hidden flex flex-col justify-between group hover:border-travertine-400/50 transition">
+            <div>
+              <div class="h-40 bg-gradient-to-br from-rose-950/60 to-obsidian-950 p-5 flex flex-col justify-between relative border-b border-slate-800">
+                <span class="px-2.5 py-1 rounded-md bg-obsidian-950/80 text-rose-300 font-mono text-[10px] w-fit">SEISMIC DYNAMICS</span>
+                <div class="w-12 h-12 rounded-full bg-rose-500/90 text-white flex items-center justify-center shadow-lg group-hover:scale-110 transition">
+                  <svg class="w-5 h-5 ml-0.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                </div>
+                <span class="text-[11px] font-mono text-slate-300">Shake-Table Structural Testing</span>
+              </div>
+              <div class="p-4 space-y-2">
+                <h3 class="font-serif text-base font-bold text-white">Why Ancient Multi-Drum Columns Survive Earthquakes</h3>
+                <p class="text-xs text-slate-400 leading-relaxed">
+                  Laboratory shake-table experiments comparing monolithic stone shafts against multi-drum classical columns, demonstrating energy dissipation through rocking isolation and non-linear period shifting.
+                </p>
+              </div>
+            </div>
+            <div class="px-4 pb-4">
+              <a href="https://www.youtube.com/results?search_query=ancient+greek+columns+earthquake+shake+table+test" target="_blank" rel="noopener noreferrer" class="block w-full text-center py-2 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 text-xs font-medium border border-rose-400/30 transition">
+                Watch Shake-Table Tests ↗
+              </a>
+            </div>
+          </div>
+
+          <!-- Video Card 3 -->
+          <div class="rounded-2xl bg-obsidian-900 border border-slate-800 overflow-hidden flex flex-col justify-between group hover:border-travertine-400/50 transition">
+            <div>
+              <div class="h-40 bg-gradient-to-br from-cyan-950/60 to-obsidian-950 p-5 flex flex-col justify-between relative border-b border-slate-800">
+                <span class="px-2.5 py-1 rounded-md bg-obsidian-950/80 text-cyan-300 font-mono text-[10px] w-fit">MODERN STRUCTURAL ENGINEERING</span>
+                <div class="w-12 h-12 rounded-full bg-cyan-500/90 text-obsidian-950 flex items-center justify-center shadow-lg group-hover:scale-110 transition">
+                  <svg class="w-5 h-5 ml-0.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                </div>
+                <span class="text-[11px] font-mono text-slate-300">The Efficient Engineer / Practical Engineering</span>
+              </div>
+              <div class="p-4 space-y-2">
+                <h3 class="font-serif text-base font-bold text-white">Column Buckling, Euler's Formula &amp; Reinforced Concrete</h3>
+                <p class="text-xs text-slate-400 leading-relaxed">
+                  Visual explanation of how slenderness ratios ($L/r$), end-fixity conditions, steel rebar cages, and spiral ties prevent sudden lateral buckling and shear failure in modern skyscraper columns.
+                </p>
+              </div>
+            </div>
+            <div class="px-4 pb-4">
+              <a href="https://www.youtube.com/results?search_query=Understanding+Buckling+Columns+Efficient+Engineer" target="_blank" rel="noopener noreferrer" class="block w-full text-center py-2 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-200 text-xs font-medium border border-cyan-400/30 transition">
+                Watch Engineering Breakdown ↗
+              </a>
+            </div>
+          </div>
+
+          <!-- Video Card 4 -->
+          <div class="rounded-2xl bg-obsidian-900 border border-slate-800 overflow-hidden flex flex-col justify-between group hover:border-travertine-400/50 transition">
+            <div>
+              <div class="h-40 bg-gradient-to-br from-amber-950/60 to-obsidian-950 p-5 flex flex-col justify-between relative border-b border-slate-800">
+                <span class="px-2.5 py-1 rounded-md bg-obsidian-950/80 text-amber-300 font-mono text-[10px] w-fit">ROMAN MONOLITHS</span>
+                <div class="w-12 h-12 rounded-full bg-amber-500/90 text-obsidian-950 flex items-center justify-center shadow-lg group-hover:scale-110 transition">
+                  <svg class="w-5 h-5 ml-0.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                </div>
+                <span class="text-[11px] font-mono text-slate-300">Roman Engineering &amp; Logistics</span>
+              </div>
+              <div class="p-4 space-y-2">
+                <h3 class="font-serif text-base font-bold text-white">Transporting 60-Ton Granite Monoliths from Egypt to Rome</h3>
+                <p class="text-xs text-slate-400 leading-relaxed">
+                  Unlike Greek segmented drums, Roman Imperial architects quarried single 12-meter Egyptian granite shafts at Mons Claudianus for the Pantheon portico, using capstans and specialized barge transport.
+                </p>
+              </div>
+            </div>
+            <div class="px-4 pb-4">
+              <a href="https://www.youtube.com/results?search_query=Pantheon+Rome+granite+columns+transport+engineering" target="_blank" rel="noopener noreferrer" class="block w-full text-center py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 text-xs font-medium border border-amber-400/30 transition">
+                Watch Roman Logistics Video ↗
+              </a>
+            </div>
+          </div>
+
+          <!-- Video Card 5 -->
+          <div class="rounded-2xl bg-obsidian-900 border border-slate-800 overflow-hidden flex flex-col justify-between group hover:border-travertine-400/50 transition">
+            <div>
+              <div class="h-40 bg-gradient-to-br from-emerald-950/60 to-obsidian-950 p-5 flex flex-col justify-between relative border-b border-slate-800">
+                <span class="px-2.5 py-1 rounded-md bg-obsidian-950/80 text-emerald-300 font-mono text-[10px] w-fit">BIOMIMETIC COLUMNS</span>
+                <div class="w-12 h-12 rounded-full bg-emerald-500/90 text-obsidian-950 flex items-center justify-center shadow-lg group-hover:scale-110 transition">
+                  <svg class="w-5 h-5 ml-0.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                </div>
+                <span class="text-[11px] font-mono text-slate-300">Gaudí &amp; Frei Otto Structural Form</span>
+              </div>
+              <div class="p-4 space-y-2">
+                <h3 class="font-serif text-base font-bold text-white">Inclined &amp; Branching Columns: Sagrada Família</h3>
+                <p class="text-xs text-slate-400 leading-relaxed">
+                  How Antoni Gaudí replaced classical vertical columns and external flying buttresses with double-twisted hyperbolic paraboloid columns aligned directly with diagonal vault thrust vectors.
+                </p>
+              </div>
+            </div>
+            <div class="px-4 pb-4">
+              <a href="https://www.youtube.com/results?search_query=Sagrada+Familia+columns+structural+engineering+Gaudi" target="_blank" rel="noopener noreferrer" class="block w-full text-center py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 text-xs font-medium border border-emerald-400/30 transition">
+                Watch Structural Form Lecture ↗
+              </a>
+            </div>
+          </div>
+
+          <!-- Video Card 6 -->
+          <div class="rounded-2xl bg-obsidian-900 border border-slate-800 overflow-hidden flex flex-col justify-between group hover:border-travertine-400/50 transition">
+            <div>
+              <div class="h-40 bg-gradient-to-br from-purple-950/60 to-obsidian-950 p-5 flex flex-col justify-between relative border-b border-slate-800">
+                <span class="px-2.5 py-1 rounded-md bg-obsidian-950/80 text-purple-300 font-mono text-[10px] w-fit">CLASSICAL GRAMMAR</span>
+                <div class="w-12 h-12 rounded-full bg-purple-500/90 text-white flex items-center justify-center shadow-lg group-hover:scale-110 transition">
+                  <svg class="w-5 h-5 ml-0.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                </div>
+                <span class="text-[11px] font-mono text-slate-300">Architectural History Lecture</span>
+              </div>
+              <div class="p-4 space-y-2">
+                <h3 class="font-serif text-base font-bold text-white">Decoding the 5 Roman &amp; 3 Greek Classical Orders</h3>
+                <p class="text-xs text-slate-400 leading-relaxed">
+                  Comparative visual guide to moldings (cyma recta, ovolo, cavetto), Corinthian acanthus leaf carving geometry, and Ionic volute spiral construction using compass geometry.
+                </p>
+              </div>
+            </div>
+            <div class="px-4 pb-4">
+              <a href="https://www.youtube.com/results?search_query=Classical+Orders+of+Architecture+Doric+Ionic+Corinthian+Tuscan+Composite" target="_blank" rel="noopener noreferrer" class="block w-full text-center py-2 rounded-xl bg-purple-500/20 hover:bg-purple-500/30 text-purple-200 text-xs font-medium border border-purple-400/30 transition">
+                Watch Visual Comparison ↗
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- VIEW 4: EXPLORABLE MODERN & HISTORIC BUILDINGS DIRECTORY  -->
+    <!-- ========================================================= -->
+    <section id="view-precedents" class="hidden w-full h-full overflow-y-auto bg-obsidian-950 p-4 sm:p-8">
+      <div class="max-w-6xl mx-auto space-y-6 pb-16">
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-slate-800 pb-6">
+          <div>
+            <span class="text-xs font-mono uppercase tracking-widest text-travertine-400">Built Precedents &amp; Structural Evolution</span>
+            <h2 class="font-serif text-2xl sm:text-3xl font-bold text-white mt-1">Explorable Precedents: Ancient to Modern Columns</h2>
+            <p class="text-sm text-slate-400 mt-1 max-w-2xl">
+              Explore how classical column logic evolved into neoclassical civic monuments, modernist structural pilotis, and contemporary high-span engineering.
+            </p>
+          </div>
+
+          <!-- Filter Pills -->
+          <div class="flex flex-wrap gap-1.5" id="precedent-filters">
+            <button onclick="filterPrecedents('all')" class="prec-filter px-3 py-1.5 rounded-xl text-xs font-medium bg-travertine-500 text-obsidian-950 font-semibold">All Buildings</button>
+            <button onclick="filterPrecedents('Classical')" class="prec-filter px-3 py-1.5 rounded-xl text-xs font-medium bg-obsidian-900 text-slate-300 border border-slate-800 hover:border-slate-600">Classical Antiquity</button>
+            <button onclick="filterPrecedents('Neoclassical')" class="prec-filter px-3 py-1.5 rounded-xl text-xs font-medium bg-obsidian-900 text-slate-300 border border-slate-800 hover:border-slate-600">Neoclassical Revival</button>
+            <button onclick="filterPrecedents('Modernist')" class="prec-filter px-3 py-1.5 rounded-xl text-xs font-medium bg-obsidian-900 text-slate-300 border border-slate-800 hover:border-slate-600">Modernist &amp; Contemporary</button>
+          </div>
+        </div>
+
+        <!-- Precedents Grid -->
+        <div id="precedents-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          <!-- Populated dynamically via JS -->
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    // =========================================================================
+    // 1. ARCHITECTURAL CANON DATA (ALL 8 GREEK & ROMAN ORDERS)
+    // =========================================================================
+    const ORDERS_DATA = {
+      greek_doric: {
+        id: 'greek_doric',
+        name: 'Greek Doric Order',
+        tradition: 'Hellenic',
+        origin: 'c. 600 BCE',
+        defaultDiameter: 1.25,
+        defaultShaftH: 6.25,
+        defaultBaseH: 0.0,
+        defaultCapScale: 1.0,
+        defaultEntasis: 4.0,
+        flutes: 20,
+        sharpArris: true,
+        hasVolutes: false,
+        hasAcanthus: false,
+        hasNecking: false,
+        baseType: 'none',
+        description: 'The earliest and most muscular Greek order. Lacks a base, resting directly on the temple stylobate. Features 20 broad concave flutes meeting at sharp edges (arrises) and a flaring cushion echinus supporting a plain square abacus.'
+      },
+      greek_ionic: {
+        id: 'greek_ionic',
+        name: 'Greek Ionic Order',
+        tradition: 'Hellenic',
+        origin: 'c. 560 BCE',
+        defaultDiameter: 1.05,
+        defaultShaftH: 8.40,
+        defaultBaseH: 0.55,
+        defaultCapScale: 1.05,
+        defaultEntasis: 2.5,
+        flutes: 24,
+        sharpArris: false,
+        hasVolutes: true,
+        hasAcanthus: false,
+        hasNecking: false,
+        baseType: 'attic',
+        description: 'Originating in Ionia (coastal Anatolia), prized for slender proportions (9D) and elegance. Rests on a molded Attic base (torus-scotia-torus), features 24 flutes separated by flat fillets, and is crowned by twin spiral volutes.'
+      },
+      greek_corinthian: {
+        id: 'greek_corinthian',
+        name: 'Greek Corinthian Order',
+        tradition: 'Hellenic',
+        origin: 'c. 420 BCE',
+        defaultDiameter: 1.00,
+        defaultShaftH: 8.80,
+        defaultBaseH: 0.55,
+        defaultCapScale: 1.25,
+        defaultEntasis: 2.0,
+        flutes: 24,
+        sharpArris: false,
+        hasVolutes: true,
+        hasAcanthus: true,
+        hasNecking: false,
+        baseType: 'attic',
+        description: 'The most ornate Hellenic order (traditionally attributed to Callimachus). Combines an Ionic Attic base and 24 filleted flutes with a tall inverted-bell capital enveloped in two staggered tiers of sculpted acanthus leaves and corner tendrils.'
+      },
+      roman_tuscan: {
+        id: 'roman_tuscan',
+        name: 'Roman Tuscan Order',
+        tradition: 'Roman',
+        origin: 'c. 300 BCE',
+        defaultDiameter: 1.20,
+        defaultShaftH: 7.20,
+        defaultBaseH: 0.60,
+        defaultCapScale: 0.95,
+        defaultEntasis: 3.0,
+        flutes: 0,
+        sharpArris: false,
+        hasVolutes: false,
+        hasAcanthus: false,
+        hasNecking: true,
+        baseType: 'tuscan',
+        description: 'Adapted from Etruscan timber temple architecture. Sturdy and austere (7D height) with a completely smooth, unfluted shaft, a simple square plinth with a single large torus molding, and an unadorned Doric-like capital.'
+      },
+      roman_doric: {
+        id: 'roman_doric',
+        name: 'Roman Doric Order',
+        tradition: 'Roman',
+        origin: 'c. 150 BCE',
+        defaultDiameter: 1.15,
+        defaultShaftH: 8.05,
+        defaultBaseH: 0.58,
+        defaultCapScale: 0.95,
+        defaultEntasis: 2.5,
+        flutes: 20,
+        sharpArris: false,
+        hasVolutes: false,
+        hasAcanthus: false,
+        hasNecking: true,
+        baseType: 'attic',
+        description: 'A more slender Roman adaptation (8D) of the Greek Doric. Adds a molded Attic base, introduces a distinct astragal necking ring below the echinus, and often includes small rosettes or egg-and-dart moldings on the capital.'
+      },
+      roman_ionic: {
+        id: 'roman_ionic',
+        name: 'Roman Ionic Order',
+        tradition: 'Roman',
+        origin: 'c. 100 BCE',
+        defaultDiameter: 1.05,
+        defaultShaftH: 8.50,
+        defaultBaseH: 0.55,
+        defaultCapScale: 1.00,
+        defaultEntasis: 2.0,
+        flutes: 24,
+        sharpArris: false,
+        hasVolutes: true,
+        hasAcanthus: false,
+        hasNecking: false,
+        baseType: 'attic',
+        description: 'Standardized by Vitruvius with slightly smaller, tighter volutes than its Greek predecessor, often angled diagonally at all four corners (scamilli impares) so the capital presents identical faces on every side.'
+      },
+      roman_corinthian: {
+        id: 'roman_corinthian',
+        name: 'Roman Corinthian Order',
+        tradition: 'Roman',
+        origin: 'c. 50 BCE',
+        defaultDiameter: 1.00,
+        defaultShaftH: 8.90,
+        defaultBaseH: 0.55,
+        defaultCapScale: 1.30,
+        defaultEntasis: 2.0,
+        flutes: 24,
+        sharpArris: false,
+        hasVolutes: true,
+        hasAcanthus: true,
+        hasNecking: false,
+        baseType: 'attic',
+        description: 'The signature Imperial Roman order used on the Pantheon and Temple of Mars Ultor. Features lushly carved acanthus foliage, helical corner volutes, central fleuron blossoms on the concave abacus, and rich entablature modillions.'
+      },
+      roman_composite: {
+        id: 'roman_composite',
+        name: 'Roman Composite Order',
+        tradition: 'Roman',
+        origin: 'c. 82 CE',
+        defaultDiameter: 1.00,
+        defaultShaftH: 9.00,
+        defaultBaseH: 0.55,
+        defaultCapScale: 1.35,
+        defaultEntasis: 2.0,
+        flutes: 24,
+        sharpArris: false,
+        hasVolutes: true,
+        hasAcanthus: true,
+        hasNecking: false,
+        baseType: 'composite',
+        description: 'Created by Roman architects (prominently on the Arch of Titus) by fusing the large diagonal volutes and egg-and-dart echinus of the Ionic order atop the two-tiered acanthus bell of the Corinthian order.'
+      }
+    };
+
+    // =========================================================================
+    // 2. MODERN & HISTORIC BUILDINGS PRECEDENTS DATABASE
+    // =========================================================================
+    const PRECEDENTS_DATA = [
+      {
+        title: 'The Parthenon (Athens, Greece)',
+        era: 'Classical',
+        year: '447–432 BCE',
+        order: 'Greek Doric (Octastyle Peripteral)',
+        material: 'Pentelic Marble (Multi-drum)',
+        innovation: 'Masterpiece of optical corrections: 1.04m lower diameter, subtle entasis, inward column tilt, and corner thickening to resist lateral seismic shear.',
+        link: 'https://www.ysma.gr/en/'
+      },
+      {
+        title: 'The Pantheon Portico (Rome, Italy)',
+        era: 'Classical',
+        year: 'c. 125 CE',
+        order: 'Roman Corinthian (Monolithic)',
+        material: 'Egyptian Mons Claudianus Granite',
+        innovation: 'Sixteen 11.8-meter single-piece granite shafts weighing ~60 tons each, supporting a monumental pediment and relieving arches.',
+        link: 'https://www.pantheonroma.com/'
+      },
+      {
+        title: 'The Lincoln Memorial (Washington, D.C.)',
+        era: 'Neoclassical',
+        year: '1914–1922',
+        order: 'Greek Doric Peristyle (36 Columns)',
+        material: 'Colorado Yule Marble (12-drum)',
+        innovation: 'Designed by Henry Bacon with subtle inward inclination of exterior columns and reinforced concrete foundation caissons reaching bedrock.',
+        link: 'https://www.nps.gov/linc/index.htm'
+      },
+      {
+        title: 'British Museum Great Court (London, UK)',
+        era: 'Neoclassical',
+        year: '1823 / 2000',
+        order: 'Greek Ionic Colonnade + Diagrid Steel',
+        material: 'Portland Limestone & Tubular Steel',
+        innovation: 'Robert Smirke’s 44-column Ionic portico paired with Foster + Partners’ self-supporting toroidal steel-and-glass roof resting on hidden perimeter sliding bearings.',
+        link: 'https://www.britishmuseum.org/about-us/british-museum-story/architecture'
+      },
+      {
+        title: 'Villa Savoye (Poissy, France)',
+        era: 'Modernist',
+        year: '1928–1931',
+        order: 'Reinforced Concrete Pilotis',
+        material: 'Cast-in-place Reinforced Concrete',
+        innovation: 'Le Corbusier transformed the classical load-bearing column grid into slender cylindrical pilotis, liberating the facade from structural duty.',
+        link: 'https://www.villa-savoye.fr/en'
+      },
+      {
+        title: 'Sagrada Família Nave (Barcelona, Spain)',
+        era: 'Modernist',
+        year: '1882–Present',
+        order: 'Biomimetic Inclined Branching Columns',
+        material: 'Montjuïc Sandstone, Basalt & Granite',
+        innovation: 'Double-twisted hyperbolic paraboloid columns inclined along catenary thrust lines, bifurcating like tree canopies to carry vault loads without external buttresses.',
+        link: 'https://sagradafamilia.org/en/'
+      },
+      {
+        title: 'Dulles International Airport (Virginia, USA)',
+        era: 'Modernist',
+        year: '1962',
+        order: 'Inclined Tension-Cantilever Piers',
+        material: 'Post-Tensioned Reinforced Concrete',
+        innovation: 'Eero Saarinen’s 65-foot outward-leaning piers counterbalance the massive catenary suspension cables of the terminal roof.',
+        link: 'https://www.flydulles.com/'
+      },
+      {
+        title: 'Neue Nationalgalerie (Berlin, Germany)',
+        era: 'Modernist',
+        year: '1968',
+        order: 'Cruciform Tapered Steel Columns',
+        material: 'Painted Structural Steel',
+        innovation: 'Mies van der Rohe distilled the classical temple into 8 perimeter cruciform steel columns with pinned capitals supporting a 64.8m coffered steel roof plate.',
+        link: 'https://www.smb.museum/en/museums-institutions/neue-nationalgalerie/'
+      },
+      {
+        title: 'Palazzo della Civiltà Italiana (Rome, Italy)',
+        era: 'Neoclassical',
+        year: '1938–1943',
+        order: 'Abstracted Rationalist Arched Piers',
+        material: 'Reinforced Concrete clad in Travertine',
+        innovation: 'Stripped-classical superposition of 6 tiers of 9 arches reinterpreting the Roman Colosseum’s structural rhythm in modern concrete.',
+        link: 'https://www.fendi.com/'
+      }
+    ];
+
+    // =========================================================================
+    // 3. GLOBAL SIMULATION & 3D SCENE STATE
+    // =========================================================================
+    const state = {
+      currentOrder: 'greek_doric',
+      sceneMode: 'studio', // 'studio' | 'temple'
+      constructionMode: 'stacked', // 'stacked' | 'monolith'
+      drumCount: 7,
+      jointMechanism: 'combined', // 'combined' | 'empolon' | 'dovetail' | 'lead_cushion'
+      jointFriction: 0.55,
+      cushionCompliance: 0.45,
+      explodeDrums: false,
+      isPlaying: true,
+      simSpeed: 1.0,
+      simTime: 0,
+      showStressHeatmap: false,
+      showCallouts: true,
+      showXrayDrums: false,
+      quakeActive: false,
+
+      // Geometric parameters
+      diameter: 1.25,
+      shaftHeight: 6.25,
+      baseHeight: 0.0,
+      capitalScale: 1.0,
+      entasis: 4.0,
+      fluteDepth: 1.0,
+
+      // Structural force parameters
+      axialLoad: 850,     // kN
+      forceAngle: 0,      // degrees
+      windSpeed: 35,      // km/h
+      windAngle: 0,       // degrees
+      quakeMag: 0.45      // PGA in g
+    };
+
+    // Three.js core variables
+    let scene, camera, renderer, controls;
+    let mainColumnGroup, templeGroup, peopleGroup, windGroup, vectorGroup;
+    let columnDrums = [];
+    let drumJointRings = [];
+    let windParticles = [];
+    let humanVisitors = [];
+    let cameraTargetGoal = new THREE.Vector3(0, 3.6, 0);
+    let cameraPosGoal = new THREE.Vector3(0, 4.2, 11.5);
+    let isCameraTransitioning = false;
+
+    // Materials
+    let marbleMaterial, stressMaterial, wireframeJointMaterial, bronzeMaterial, skinMaterial, tunicMaterials;
+
+    // =========================================================================
+    // 4. PROCEDURAL TEXTURES & MATERIALS
+    // =========================================================================
+    function createMarbleTexture() {
+      const canvas = document.createElement('canvas');
+      canvas.width = 512;
+      canvas.height = 512;
+      const ctx = canvas.getContext('2d');
+
+      // Warm Pentelic Marble / Travertine Base
+      ctx.fillStyle = '#e5dccb';
+      ctx.fillRect(0, 0, 512, 512);
+
+      // Subtle mineral grain & veining
+      for (let i = 0; i < 4500; i++) {
+        const x = Math.random() * 512;
+        const y = Math.random() * 512;
+        const r = Math.random() * 2.2;
+        ctx.fillStyle = Math.random() > 0.5 ? 'rgba(185, 165, 135, 0.08)' : 'rgba(255, 252, 245, 0.12)';
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Delicate diagonal sedimentary veins
+      ctx.strokeStyle = 'rgba(160, 142, 115, 0.14)';
+      for (let v = 0; v < 18; v++) {
+        ctx.lineWidth = 0.6 + Math.random() * 1.4;
+        ctx.beginPath();
+        let vx = Math.random() * 512;
+        let vy = 0;
+        ctx.moveTo(vx, vy);
+        while (vy < 512) {
+          vy += 16;
+          vx += (Math.random() - 0.48) * 14;
+          ctx.lineTo(vx, vy);
+        }
+        ctx.stroke();
+      }
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(2, 3);
+      return tex;
+    }
+
+    function initMaterials() {
+      const marbleTex = createMarbleTexture();
+      marbleMaterial = new THREE.MeshStandardMaterial({
+        map: marbleTex,
+        bumpMap: marbleTex,
+        bumpScale: 0.015,
+        roughness: 0.58,
+        metalness: 0.04,
+        color: 0xf4eee1
+      });
+
+      stressMaterial = new THREE.MeshStandardMaterial({
+        vertexColors: true,
+        roughness: 0.5,
+        metalness: 0.05
+      });
+
+      wireframeJointMaterial = new THREE.MeshBasicMaterial({
+        color: 0x38bdf8,
+        wireframe: true,
+        transparent: true,
+        opacity: 0.65
+      });
+
+      bronzeMaterial = new THREE.MeshStandardMaterial({
+        color: 0xb08d57,
+        roughness: 0.35,
+        metalness: 0.78
+      });
+
+      skinMaterial = new THREE.MeshStandardMaterial({
+        color: 0xd4a373,
+        roughness: 0.7
+      });
+
+      tunicMaterials = [
+        new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.85 }),
+        new THREE.MeshStandardMaterial({ color: 0x991b1b, roughness: 0.85 }),
+        new THREE.MeshStandardMaterial({ color: 0x1e3a8a, roughness: 0.85 }),
+        new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.85 })
+      ];
+    }
+
+    // =========================================================================
+    // 5. PROCEDURAL 3D COLUMN BUILDER (BASE + FLUTED SHAFT + CAPITAL)
+    // =========================================================================
+    function buildClassicalColumn(orderKey, params, isHero = true) {
+      const order = ORDERS_DATA[orderKey];
+      const group = new THREE.Group();
+      const D = params.diameter;
+      const R = D * 0.5;
+      const baseH = params.baseHeight;
+      const shaftH = params.shaftHeight;
+      const capScale = params.capitalScale;
+      const entasisPct = params.entasis / 100;
+      const fluteDepthMult = params.fluteDepth;
+
+      if (isHero) {
+        columnDrums = [];
+        drumJointRings = [];
+      }
+
+      const activeMat = (isHero && state.showStressHeatmap) ? stressMaterial : marbleMaterial;
+
+      // -----------------------------------------------------------------------
+      // A. COLUMN BASE (Plinth, Lower Torus, Scotia, Upper Torus)
+      // -----------------------------------------------------------------------
+      const baseGroup = new THREE.Group();
+      if (baseH > 0.02) {
+        // Square Plinth
+        const plinthH = baseH * 0.36;
+        const plinthW = D * 1.42;
+        const plinthGeo = new THREE.BoxGeometry(plinthW, plinthH, plinthW);
+        const plinthMesh = new THREE.Mesh(plinthGeo, activeMat);
+        plinthMesh.position.y = plinthH * 0.5;
+        plinthMesh.castShadow = true;
+        plinthMesh.receiveShadow = true;
+        baseGroup.add(plinthMesh);
+
+        if (order.baseType === 'tuscan') {
+          // Single large Torus + Fillet
+          const torusR = baseH * 0.24;
+          const torusGeo = new THREE.TorusGeometry(R * 1.14, torusR, 18, 48);
+          torusGeo.rotateX(Math.PI / 2);
+          const torus = new THREE.Mesh(torusGeo, activeMat);
+          torus.position.y = plinthH + torusR * 0.85;
+          torus.castShadow = true;
+          baseGroup.add(torus);
+
+          const neckRing = new THREE.Mesh(
+            new THREE.CylinderGeometry(R * 1.04, R * 1.12, baseH * 0.22, 48),
+            activeMat
+          );
+          neckRing.position.y = plinthH + torusR * 1.6;
+          baseGroup.add(neckRing);
+        } else {
+          // Attic Base: Lower Torus -> Concave Scotia -> Upper Torus
+          const lowTorusR = baseH * 0.16;
+          const lowTorus = new THREE.Mesh(
+            new THREE.TorusGeometry(R * 1.16, lowTorusR, 16, 48).rotateX(Math.PI / 2),
+            activeMat
+          );
+          lowTorus.position.y = plinthH + lowTorusR * 0.85;
+          lowTorus.castShadow = true;
+          baseGroup.add(lowTorus);
+
+          // Concave Scotia via LatheGeometry
+          const scotiaH = baseH * 0.22;
+          const scotiaPts = [
+            new THREE.Vector2(R * 1.16, 0),
+            new THREE.Vector2(R * 1.05, scotiaH * 0.5),
+            new THREE.Vector2(R * 1.12, scotiaH)
+          ];
+          const scotiaMesh = new THREE.Mesh(new THREE.LatheGeometry(scotiaPts, 48), activeMat);
+          scotiaMesh.position.y = plinthH + lowTorusR * 1.5;
+          baseGroup.add(scotiaMesh);
+
+          // Upper Torus
+          const upTorusR = baseH * 0.12;
+          const upTorus = new THREE.Mesh(
+            new THREE.TorusGeometry(R * 1.08, upTorusR, 14, 48).rotateX(Math.PI / 2),
+            activeMat
+          );
+          upTorus.position.y = plinthH + lowTorusR * 1.5 + scotiaH + upTorusR * 0.6;
+          upTorus.castShadow = true;
+          baseGroup.add(upTorus);
+
+          if (order.baseType === 'composite') {
+            const filletRing = new THREE.Mesh(
+              new THREE.CylinderGeometry(R * 1.05, R * 1.09, baseH * 0.08, 48),
+              activeMat
+            );
+            filletRing.position.y = plinthH + lowTorusR * 1.5 + scotiaH + upTorusR * 1.45;
+            baseGroup.add(filletRing);
+          }
+        }
+      }
+      group.add(baseGroup);
+
+      // -----------------------------------------------------------------------
+      // B. MULTI-DRUM OR MONOLITHIC SHAFT WITH ENTASIS & TAPER
+      // -----------------------------------------------------------------------
+      const shaftGroup = new THREE.Group();
+      shaftGroup.position.y = baseH;
+
+      const isStacked = (!isHero || state.constructionMode === 'stacked');
+      const numDrums = isHero ? (isStacked ? state.drumCount : 1) : 1;
+      const drumH = shaftH / numDrums;
+      const radialSegs = order.flutes > 0 ? order.flutes * 6 : 48;
+      const explodeGap = (isHero && isStacked && state.explodeDrums) ? Math.max(0.18, drumH * 0.24) : 0;
+
+      for (let d = 0; d < numDrums; d++) {
+        const drumSubGroup = new THREE.Group();
+        const y0 = d * (drumH + explodeGap);
+        const y1 = (d + 1) * drumH + d * explodeGap;
+        drumSubGroup.position.y = y0;
+
+        const heightSegs = isHero ? 10 : 16;
+        const geo = new THREE.CylinderGeometry(1, 1, drumH, radialSegs, heightSegs, false);
+        const pos = geo.attributes.position;
+        const colors = new Float32Array(pos.count * 3);
+
+        for (let i = 0; i < pos.count; i++) {
+          const vx = pos.getX(i);
+          const vy = pos.getY(i); // -drumH/2 to +drumH/2
+          const vz = pos.getZ(i);
+
+          // Normalized height t along entire shaft [0..1]
+          const localY = vy + drumH * 0.5;
+          const globalY = d * drumH + localY;
+          const t = Math.min(1, Math.max(0, globalY / shaftH));
+
+          // Classical taper (top radius ~0.84 of bottom radius) + Entasis curve (peaks at t=0.33)
+          const taper = 1.0 - 0.15 * t;
+          const entasis = entasisPct * Math.sin(Math.PI * Math.pow(t, 0.82));
+          let radius = R * (taper + entasis);
+
+          // Subtle bed-joint edge bevel/chamfer on stacked drums so horizontal seams read crisply
+          if (isStacked && numDrums > 1) {
+            const edgeDist = Math.min(localY, drumH - localY);
+            const chamferZone = Math.min(0.035, drumH * 0.08);
+            if (edgeDist < chamferZone) {
+              const cFactor = 1.0 - (edgeDist / chamferZone);
+              radius *= (1.0 - 0.014 * cFactor);
+            }
+          }
+
+          // Apply Fluting if order has flutes & vertex is on outer wall
+          const radialDist = Math.sqrt(vx * vx + vz * vz);
+          if (radialDist > 0.001 && order.flutes > 0 && fluteDepthMult > 0) {
+            const theta = Math.atan2(vz, vx);
+            const flutePhase = ((theta + Math.PI) / (Math.PI * 2)) * order.flutes;
+            const frac = flutePhase - Math.floor(flutePhase); // 0..1 across single flute
+
+            let carve = 0;
+            const maxDepth = R * 0.042 * fluteDepthMult;
+            if (order.sharpArris) {
+              // Greek Doric: broad concave arc meeting at sharp arris at frac=0 & 1
+              carve = Math.sin(frac * Math.PI) * maxDepth;
+            } else {
+              // Ionic / Corinthian / Roman: flat fillet (0..0.14 & 0.86..1.0) + semicircular hollow
+              if (frac > 0.14 && frac < 0.86) {
+                const subFrac = (frac - 0.14) / 0.72;
+                carve = Math.sin(subFrac * Math.PI) * maxDepth;
+              }
+            }
+            // Fade fluting smoothly near very bottom and top astragal
+            const endFade = Math.min(1, t * 28) * Math.min(1, (1 - t) * 28);
+            radius -= carve * endFade;
+          }
+
+          if (radialDist > 0.001) {
+            const angle = Math.atan2(vz, vx);
+            pos.setX(i, Math.cos(angle) * radius);
+            pos.setZ(i, Math.sin(angle) * radius);
+          }
+
+          // Initialize neutral vertex color for heatmap mode
+          colors[i * 3] = 0.92;
+          colors[i * 3 + 1] = 0.88;
+          colors[i * 3 + 2] = 0.80;
+        }
+
+        geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+        geo.computeVertexNormals();
+
+        const drumMesh = new THREE.Mesh(geo, activeMat);
+        drumMesh.position.y = drumH * 0.5;
+        drumMesh.castShadow = true;
+        drumMesh.receiveShadow = true;
+        drumSubGroup.add(drumMesh);
+
+        // Jointing Mechanisms & Anathyrosis Ring between adjacent stacked drums
+        if (isHero && isStacked && d < numDrums - 1) {
+          const tTop = ((d + 1) * drumH) / shaftH;
+          const rTop = R * (1.0 - 0.15 * tTop + entasisPct * Math.sin(Math.PI * Math.pow(tTop, 0.82)));
+          const showJointHardware = state.showXrayDrums || state.explodeDrums;
+          const mech = state.jointMechanism;
+
+          // Anathyrosis outer bearing contact ring on bed face
+          const anathyrosisRing = new THREE.Mesh(
+            new THREE.TorusGeometry(rTop * 0.96, Math.max(0.012, rTop * 0.025), 10, 48).rotateX(Math.PI / 2),
+            wireframeJointMaterial
+          );
+          anathyrosisRing.position.y = drumH;
+          anathyrosisRing.visible = showJointHardware;
+          drumSubGroup.add(anathyrosisRing);
+          drumJointRings.push(anathyrosisRing);
+
+          // Lead / Bronze Cushioning Interlayer (Hypothema)
+          if (mech === 'lead_cushion' || mech === 'combined') {
+            const cushionThickness = Math.max(0.018, 0.015 + state.cushionCompliance * 0.035);
+            const cushionDisc = new THREE.Mesh(
+              new THREE.CylinderGeometry(rTop * 0.97, rTop * 0.97, cushionThickness, 36),
+              new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.75, roughness: 0.35 })
+            );
+            cushionDisc.position.y = drumH + explodeGap * 0.25;
+            cushionDisc.visible = showJointHardware;
+            drumSubGroup.add(cushionDisc);
+            drumJointRings.push(cushionDisc);
+          }
+
+          // Central Mortise & Bronze Empolon Dowel Pin
+          if (mech === 'empolon' || mech === 'combined') {
+            const dowelH = Math.max(0.22, explodeGap + 0.18);
+            const dowel = new THREE.Mesh(
+              new THREE.CylinderGeometry(R * 0.11, R * 0.11, dowelH, 16),
+              bronzeMaterial
+            );
+            dowel.position.y = drumH + explodeGap * 0.5;
+            dowel.visible = showJointHardware;
+            drumSubGroup.add(dowel);
+            drumJointRings.push(dowel);
+          }
+
+          // Dovetail Clamp Key Poured in Molten Lead across joint rim
+          if (mech === 'dovetail' || mech === 'combined') {
+            const clampGroup = new THREE.Group();
+            const clampAngles = [0.45, Math.PI + 0.45];
+            clampAngles.forEach(ang => {
+              const bar = new THREE.Mesh(
+                new THREE.BoxGeometry(R * 0.14, Math.max(0.14, explodeGap + 0.12), R * 0.28),
+                new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.65, roughness: 0.3 })
+              );
+              bar.position.set(Math.cos(ang) * rTop * 0.88, drumH + explodeGap * 0.5, Math.sin(ang) * rTop * 0.88);
+              bar.rotation.y = -ang;
+              clampGroup.add(bar);
+            });
+            clampGroup.visible = showJointHardware;
+            drumSubGroup.add(clampGroup);
+            drumJointRings.push(clampGroup);
+          }
+        }
+
+        shaftGroup.add(drumSubGroup);
+        if (isHero) {
+          columnDrums.push({
+            group: drumSubGroup,
+            mesh: drumMesh,
+            index: d,
+            total: numDrums,
+            baseY: y0
+          });
+        }
+      }
+      group.add(shaftGroup);
+
+      // -----------------------------------------------------------------------
+      // C. CAPITAL (Echinus, Abacus, Volutes, Acanthus Leaves)
+      // -----------------------------------------------------------------------
+      const topR = R * 0.85;
+      const capGroup = new THREE.Group();
+      const totalExplodeOffset = (isHero && isStacked && state.explodeDrums) ? Math.max(0, numDrums - 1) * explodeGap : 0;
+      capGroup.position.y = baseH + shaftH + totalExplodeOffset;
+      const capBaseH = D * 0.52 * capScale;
+
+      // Necking / Astragal Ring
+      const astragal = new THREE.Mesh(
+        new THREE.TorusGeometry(topR * 1.02, topR * 0.055, 12, 36).rotateX(Math.PI / 2),
+        activeMat
+      );
+      astragal.position.y = 0.03;
+      capGroup.add(astragal);
+
+      if (!order.hasVolutes && !order.hasAcanthus) {
+        // DORIC & TUSCAN CAPITAL: Necking + Cushion Echinus + Square Abacus
+        const neckH = order.hasNecking ? capBaseH * 0.25 : 0.04;
+        if (order.hasNecking) {
+          const neck = new THREE.Mesh(
+            new THREE.CylinderGeometry(topR * 1.02, topR * 1.0, neckH, 36),
+            activeMat
+          );
+          neck.position.y = neckH * 0.5;
+          capGroup.add(neck);
+        }
+
+        // Flaring Echinus (Lathe curve)
+        const echH = capBaseH * 0.45;
+        const echPts = [
+          new THREE.Vector2(topR * 1.02, 0),
+          new THREE.Vector2(topR * 1.24, echH * 0.55),
+          new THREE.Vector2(topR * 1.38, echH * 0.88),
+          new THREE.Vector2(topR * 1.32, echH)
+        ];
+        const echinus = new THREE.Mesh(new THREE.LatheGeometry(echPts, 40), activeMat);
+        echinus.position.y = neckH;
+        echinus.castShadow = true;
+        capGroup.add(echinus);
+
+        // Square Abacus Slab
+        const abacusH = capBaseH * 0.36;
+        const abacusW = topR * 2.82;
+        const abacus = new THREE.Mesh(
+          new THREE.BoxGeometry(abacusW, abacusH, abacusW),
+          activeMat
+        );
+        abacus.position.y = neckH + echH + abacusH * 0.5;
+        abacus.castShadow = true;
+        capGroup.add(abacus);
+      } else {
+        // IONIC, CORINTHIAN & COMPOSITE CAPITALS
+        let bellH = 0;
+
+        if (order.hasAcanthus) {
+          // Inverted Bell Core + Two Tiers of Sculpted Acanthus Leaves
+          bellH = capBaseH * 1.25;
+          const bellGeo = new THREE.CylinderGeometry(topR * 1.34, topR * 1.02, bellH, 32);
+          const bellMesh = new THREE.Mesh(bellGeo, activeMat);
+          bellMesh.position.y = bellH * 0.5;
+          bellMesh.castShadow = true;
+          capGroup.add(bellMesh);
+
+          // Procedural Acanthus Leaf Rings (Lower Tier = 8 leaves, Upper Tier = 8 staggered leaves)
+          const tiers = [
+            { count: 8, yOff: bellH * 0.24, scaleY: bellH * 0.45, rad: topR * 1.12, phase: 0 },
+            { count: 8, yOff: bellH * 0.58, scaleY: bellH * 0.52, rad: topR * 1.24, phase: Math.PI / 8 }
+          ];
+
+          tiers.forEach(tier => {
+            for (let k = 0; k < tier.count; k++) {
+              const ang = (k / tier.count) * Math.PI * 2 + tier.phase;
+              const leafGroup = new THREE.Group();
+              leafGroup.position.set(Math.cos(ang) * tier.rad, tier.yOff, Math.sin(ang) * tier.rad);
+              leafGroup.rotation.y = -ang + Math.PI / 2;
+
+              // Leaf blade + outward curling tip
+              const leafBlade = new THREE.Mesh(
+                new THREE.ConeGeometry(topR * 0.26, tier.scaleY, 6),
+                activeMat
+              );
+              leafBlade.rotation.x = 0.28;
+              leafGroup.add(leafBlade);
+
+              const curlTip = new THREE.Mesh(
+                new THREE.SphereGeometry(topR * 0.11, 8, 8),
+                activeMat
+              );
+              curlTip.position.set(0, tier.scaleY * 0.36, topR * 0.14);
+              leafGroup.add(curlTip);
+
+              capGroup.add(leafGroup);
+            }
+          });
+        }
+
+        if (order.hasVolutes) {
+          // Twin Ionic Volute Scrolls (or 4-way diagonal volutes for Corinthian/Composite)
+          const volY = order.hasAcanthus ? bellH * 0.92 : capBaseH * 0.42;
+          const volRadius = order.hasAcanthus ? topR * 0.32 : topR * 0.46;
+
+          // Echinus cushion between volutes
+          const ionEchinus = new THREE.Mesh(
+            new THREE.CylinderGeometry(topR * 1.28, topR * 1.05, capBaseH * 0.32, 32),
+            activeMat
+          );
+          ionEchinus.position.y = volY;
+          capGroup.add(ionEchinus);
+
+          if (!order.hasAcanthus) {
+            // Classic Ionic Bolster Cylinder + Front/Back Spiral Scrolls
+            const bolster = new THREE.Mesh(
+              new THREE.CylinderGeometry(volRadius, volRadius, topR * 2.55, 24).rotateZ(Math.PI / 2),
+              activeMat
+            );
+            bolster.position.y = volY;
+            bolster.castShadow = true;
+            capGroup.add(bolster);
+
+            // Spiral Volute Rings on both sides (Left & Right)
+            [-1, 1].forEach(side => {
+              for (let ring = 0; ring < 3; ring++) {
+                const rScale = 1 - ring * 0.28;
+                const spiral = new THREE.Mesh(
+                  new THREE.TorusGeometry(volRadius * rScale, volRadius * 0.12, 10, 28),
+                  activeMat
+                );
+                spiral.position.set(side * topR * 1.18, volY, 0);
+                capGroup.add(spiral);
+              }
+            });
+          } else {
+            // 4 Corner Diagonal Volutes for Corinthian & Composite
+            const corners = [
+              [1, 1], [1, -1], [-1, 1], [-1, -1]
+            ];
+            corners.forEach(([cx, cz]) => {
+              const diagScroll = new THREE.Mesh(
+                new THREE.TorusGeometry(volRadius, volRadius * 0.24, 10, 24),
+                activeMat
+              );
+              diagScroll.position.set(cx * topR * 1.15, volY, cz * topR * 1.15);
+              diagScroll.rotation.y = Math.atan2(cx, cz);
+              diagScroll.castShadow = true;
+              capGroup.add(diagScroll);
+            });
+          }
+        }
+
+        // Molded Abacus Crown
+        const topCapY = order.hasAcanthus ? bellH * 1.08 : capBaseH * 0.72;
+        const abacusH = capBaseH * 0.24;
+        const abacusW = topR * 2.95;
+        const abacus = new THREE.Mesh(
+          new THREE.BoxGeometry(abacusW, abacusH, abacusW),
+          activeMat
+        );
+        abacus.position.y = topCapY + abacusH * 0.5;
+        abacus.castShadow = true;
+        capGroup.add(abacus);
+      }
+
+      group.add(capGroup);
+
+      // Store total height metadata for camera framing & temple entablature placement
+      const totalH = baseH + shaftH + totalExplodeOffset + (order.hasAcanthus ? capBaseH * 1.32 : capBaseH * 0.96);
+      group.userData = {
+        totalHeight: totalH,
+        baseHeight: baseH,
+        shaftHeight: shaftH + totalExplodeOffset,
+        capitalHeight: totalH - (baseH + shaftH + totalExplodeOffset),
+        diameter: D
+      };
+
+      return group;
+    }
+
+    // =========================================================================
+    // 6. TEMPLE PORTICO & SCALED HUMAN VISITORS (1.75m PROPORTION)
+    // =========================================================================
+    function buildTempleEnvironment() {
+      if (templeGroup) scene.remove(templeGroup);
+      templeGroup = new THREE.Group();
+
+      const hero = mainColumnGroup;
+      const colH = hero.userData.totalHeight;
+      const D = hero.userData.diameter;
+      const spacing = D * 3.1; // Classical Eustyle intercolumniation (~2.25D clear)
+
+      // 3-Step Stylobate & Stereobate Platform
+      const stepH = 0.32;
+      const numSteps = 3;
+      const totalStepH = stepH * numSteps;
+
+      for (let s = 0; s < numSteps; s++) {
+        const w = spacing * 5.6 + (numSteps - s) * 1.3;
+        const d = spacing * 4.4 + (numSteps - s) * 1.3;
+        const stepMesh = new THREE.Mesh(
+          new THREE.BoxGeometry(w, stepH, d),
+          marbleMaterial
+        );
+        stepMesh.position.set(0, s * stepH + stepH * 0.5 - totalStepH, -spacing * 1.4);
+        stepMesh.receiveShadow = true;
+        stepMesh.castShadow = true;
+        templeGroup.add(stepMesh);
+      }
+
+      // Flanking Facade Columns (Hexastyle Portico: 6 columns across front)
+      const xOffsets = [-2.5, -1.5, -0.5, 0.5, 1.5, 2.5];
+      xOffsets.forEach((mult, idx) => {
+        if (idx === 2) return; // Position -0.5*spacing is occupied by the interactive hero column!
+        const colClone = buildClassicalColumn(state.currentOrder, {
+          diameter: state.diameter,
+          shaftHeight: state.shaftHeight,
+          baseHeight: state.baseHeight,
+          capitalScale: state.capitalScale,
+          entasis: state.entasis,
+          fluteDepth: state.fluteDepth
+        }, false);
+        colClone.position.set(mult * spacing, 0, 0);
+        templeGroup.add(colClone);
+      });
+
+      // Secondary Depth Row (Pronaos Columns)
+      [-2.5, -0.5, 0.5, 2.5].forEach(mult => {
+        const innerCol = buildClassicalColumn(state.currentOrder, {
+          diameter: state.diameter,
+          shaftHeight: state.shaftHeight,
+          baseHeight: state.baseHeight,
+          capitalScale: state.capitalScale,
+          entasis: state.entasis,
+          fluteDepth: state.fluteDepth
+        }, false);
+        innerCol.position.set(mult * spacing, 0, -spacing * 1.15);
+        templeGroup.add(innerCol);
+      });
+
+      // Inner Cella Sanctuary Walls & Bronze Portal
+      const cellaW = spacing * 3.8;
+      const cellaD = spacing * 2.2;
+      const cellaWall = new THREE.Mesh(
+        new THREE.BoxGeometry(cellaW, colH, cellaD),
+        marbleMaterial
+      );
+      cellaWall.position.set(0, colH * 0.5, -spacing * 2.35);
+      cellaWall.receiveShadow = true;
+      templeGroup.add(cellaWall);
+
+      // Monumental Bronze Temple Doors
+      const doorW = D * 1.8;
+      const doorH = Math.min(colH * 0.72, 4.8);
+      const bronzeDoor = new THREE.Mesh(
+        new THREE.BoxGeometry(doorW, doorH, 0.25),
+        bronzeMaterial
+      );
+      bronzeDoor.position.set(0, doorH * 0.5, -spacing * 1.24);
+      templeGroup.add(bronzeDoor);
+
+      // Classical Entablature (Architrave + Frieze + Cornice)
+      const entW = spacing * 5.8;
+      const entD = spacing * 3.8;
+      const archH = D * 0.65;
+      const friezeH = D * 0.72;
+      const corniceH = D * 0.45;
+
+      const architrave = new THREE.Mesh(new THREE.BoxGeometry(entW, archH, entD), marbleMaterial);
+      architrave.position.set(0, colH + archH * 0.5, -spacing * 1.4);
+      architrave.castShadow = true;
+      templeGroup.add(architrave);
+
+      const frieze = new THREE.Mesh(new THREE.BoxGeometry(entW * 1.01, friezeH, entD * 1.01), marbleMaterial);
+      frieze.position.set(0, colH + archH + friezeH * 0.5, -spacing * 1.4);
+      frieze.castShadow = true;
+      templeGroup.add(frieze);
+
+      // Doric Triglyphs along Frieze if Doric order
+      if (state.currentOrder.includes('doric')) {
+        for (let tx = -entW * 0.46; tx <= entW * 0.46; tx += spacing * 0.5) {
+          const triglyph = new THREE.Mesh(
+            new THREE.BoxGeometry(D * 0.42, friezeH * 0.88, 0.12),
+            marbleMaterial
+          );
+          triglyph.position.set(tx, colH + archH + friezeH * 0.5, -spacing * 1.4 + entD * 0.51);
+          templeGroup.add(triglyph);
+        }
+      }
+
+      const cornice = new THREE.Mesh(new THREE.BoxGeometry(entW * 1.06, corniceH, entD * 1.06), marbleMaterial);
+      cornice.position.set(0, colH + archH + friezeH + corniceH * 0.5, -spacing * 1.4);
+      cornice.castShadow = true;
+      templeGroup.add(cornice);
+
+      // Triangular Pediment Tympanum & Raking Cornice
+      const pedY = colH + archH + friezeH + corniceH;
+      const pedH = entW * 0.14;
+      const pedShape = new THREE.Shape();
+      pedShape.moveTo(-entW * 0.52, 0);
+      pedShape.lineTo(entW * 0.52, 0);
+      pedShape.lineTo(0, pedH);
+      pedShape.closePath();
+
+      const pedGeo = new THREE.ExtrudeGeometry(pedShape, { depth: entD * 1.04, bevelEnabled: false });
+      const pediment = new THREE.Mesh(pedGeo, marbleMaterial);
+      pediment.position.set(0, pedY, -spacing * 1.4 - entD * 0.52);
+      pediment.castShadow = true;
+      templeGroup.add(pediment);
+
+      // Position Hero Column at (-0.5 * spacing) in Temple Mode
+      hero.position.set(-0.5 * spacing, 0, 0);
+      templeGroup.visible = (state.sceneMode === 'temple');
+      scene.add(templeGroup);
+
+      // Build Scaled Human Visitors (1.75m realistic human height)
+      buildHumanVisitors(spacing, totalStepH);
+    }
+
+    function createHumanFigure(tunicMat) {
+      const person = new THREE.Group();
+      // Total realistic height = 1.75m
+      // Legs (0.0m to 0.85m)
+      const leftLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.05, 0.82, 10), skinMaterial);
+      leftLeg.position.set(-0.10, 0.41, 0);
+      const rightLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.05, 0.82, 10), skinMaterial);
+      rightLeg.position.set(0.10, 0.41, 0);
+
+      // Classical Chiton / Tunic Torso (0.65m to 1.45m)
+      const tunic = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.23, 0.88, 14), tunicMat);
+      tunic.position.y = 1.02;
+      tunic.castShadow = true;
+
+      // Arms
+      const leftArm = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.04, 0.62, 8), skinMaterial);
+      leftArm.position.set(-0.22, 1.12, 0);
+      const rightArm = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.04, 0.62, 8), skinMaterial);
+      rightArm.position.set(0.22, 1.12, 0);
+
+      // Head (1.48m to 1.75m)
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.125, 14, 14), skinMaterial);
+      head.position.y = 1.61;
+      head.castShadow = true;
+
+      person.add(leftLeg, rightLeg, tunic, leftArm, rightArm, head);
+      person.userData = { leftLeg, rightLeg, leftArm, rightArm };
+      return person;
+    }
+
+    function buildHumanVisitors(spacing, totalStepH) {
+      if (peopleGroup) scene.remove(peopleGroup);
+      peopleGroup = new THREE.Group();
+      humanVisitors = [];
+
+      // Create 5 visitors walking from courtyard up the stylobate steps into the temple pronaos
+      for (let i = 0; i < 5; i++) {
+        const fig = createHumanFigure(tunicMaterials[i % tunicMaterials.length]);
+        const laneX = (i - 2) * 1.35 + 0.4;
+        const startZ = 7.5 - i * 2.2;
+        fig.position.set(laneX, -totalStepH, startZ);
+        fig.rotation.y = Math.PI; // Facing -Z (towards temple entrance)
+        peopleGroup.add(fig);
+
+        humanVisitors.push({
+          mesh: fig,
+          laneX: laneX,
+          z: startZ,
+          speed: 0.95 + (i % 3) * 0.18,
+          phase: i * 1.4,
+          spacing: spacing,
+          totalStepH: totalStepH
+        });
+      }
+
+      peopleGroup.visible = (state.sceneMode === 'temple');
+      scene.add(peopleGroup);
+    }
+
+    // =========================================================================
+    // 7. WIND STREAKS & STRUCTURAL FORCE VECTOR VISUALIZATION
+    // =========================================================================
+    function initVectorsAndWind() {
+      // Force Vectors Group
+      vectorGroup = new THREE.Group();
+
+      // Vertical / Inclined Axial Load Arrow (Amber)
+      const axialArrow = new THREE.ArrowHelper(
+        new THREE.Vector3(0, -1, 0),
+        new THREE.Vector3(0, 9, 0),
+        2.2,
+        0xf59e0b,
+        0.55,
+        0.35
+      );
+      axialArrow.name = 'axialArrow';
+      vectorGroup.add(axialArrow);
+
+      // Lateral Wind Resultant Arrow (Cyan)
+      const windArrow = new THREE.ArrowHelper(
+        new THREE.Vector3(1, 0, 0),
+        new THREE.Vector3(-3, 4, 0),
+        2.0,
+        0x38bdf8,
+        0.5,
+        0.3
+      );
+      windArrow.name = 'windArrow';
+      vectorGroup.add(windArrow);
+
+      scene.add(vectorGroup);
+
+      // Animated Wind Particle Streaks
+      windGroup = new THREE.Group();
+      const streakGeo = new THREE.BoxGeometry(1.4, 0.025, 0.025);
+      const streakMat = new THREE.MeshBasicMaterial({
+        color: 0x7dd3fc,
+        transparent: true,
+        opacity: 0.45
+      });
+
+      for (let i = 0; i < 42; i++) {
+        const streak = new THREE.Mesh(streakGeo, streakMat);
+        streak.position.set(
+          (Math.random() - 0.5) * 16,
+          0.5 + Math.random() * 10,
+          (Math.random() - 0.5) * 12
+        );
+        windGroup.add(streak);
+        windParticles.push({
+          mesh: streak,
+          speedOffset: 0.7 + Math.random() * 0.6
+        });
+      }
+      scene.add(windGroup);
+    }
+
+    // =========================================================================
+    // 8. THREE.JS SCENE INITIALIZATION
+    // =========================================================================
+    function initThreeScene() {
+      const container = document.getElementById('canvas-container');
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x0b0e14);
+      scene.fog = new THREE.FogExp2(0x0b0e14, 0.016);
+
+      camera = new THREE.PerspectiveCamera(42, container.clientWidth / container.clientHeight, 0.1, 150);
+      camera.position.set(0, 4.5, 11.5);
+
+      renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+      renderer.setSize(container.clientWidth, container.clientHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.12;
+      container.appendChild(renderer.domElement);
+
+      controls = new THREE.OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.06;
+      controls.maxPolarAngle = Math.PI * 0.495;
+      controls.minDistance = 1.6;
+      controls.maxDistance = 38;
+      controls.target.set(0, 3.6, 0);
+
+      // Cancel preset lerp if user manually drags
+      controls.addEventListener('start', () => {
+        isCameraTransitioning = false;
+      });
+
+      // Museum & Mediterranean Sunlight Lighting Rig
+      const hemiLight = new THREE.HemisphereLight(0xfff8eb, 0x1e293b, 0.72);
+      scene.add(hemiLight);
+
+      const sunLight = new THREE.DirectionalLight(0xfff1d6, 1.35);
+      sunLight.position.set(12, 22, 14);
+      sunLight.castShadow = true;
+      sunLight.shadow.mapSize.width = 2048;
+      sunLight.shadow.mapSize.height = 2048;
+      sunLight.shadow.camera.near = 1;
+      sunLight.shadow.camera.far = 65;
+      const d = 16;
+      sunLight.shadow.camera.left = -d;
+      sunLight.shadow.camera.right = d;
+      sunLight.shadow.camera.top = d;
+      sunLight.shadow.camera.bottom = -d;
+      sunLight.shadow.bias = -0.0005;
+      scene.add(sunLight);
+
+      const rimLight = new THREE.DirectionalLight(0x93c5fd, 0.42);
+      rimLight.position.set(-12, 8, -10);
+      scene.add(rimLight);
+
+      // Studio Architectural Floor & Subtle Grid
+      const floorGeo = new THREE.CylinderGeometry(28, 28, 0.2, 64);
+      const floorMat = new THREE.MeshStandardMaterial({
+        color: 0x131720,
+        roughness: 0.85,
+        metalness: 0.1
+      });
+      const floor = new THREE.Mesh(floorGeo, floorMat);
+      floor.position.y = -0.1;
+      floor.receiveShadow = true;
+      scene.add(floor);
+
+      const gridHelper = new THREE.GridHelper(32, 32, 0x334155, 0x1e293b);
+      gridHelper.position.y = 0.002;
+      scene.add(gridHelper);
+
+      initMaterials();
+      rebuildSceneObjects();
+      initVectorsAndWind();
+      updateStructuralPhysics();
+      focusCamera('full');
+
+      window.addEventListener('resize', onWindowResize);
+    }
+
+    function rebuildSceneObjects() {
+      if (mainColumnGroup) scene.remove(mainColumnGroup);
+
+      mainColumnGroup = buildClassicalColumn(state.currentOrder, {
+        diameter: state.diameter,
+        shaftHeight: state.shaftHeight,
+        baseHeight: state.baseHeight,
+        capitalScale: state.capitalScale,
+        entasis: state.entasis,
+        fluteDepth: state.fluteDepth
+      }, true);
+
+      scene.add(mainColumnGroup);
+      buildTempleEnvironment();
+
+      if (state.sceneMode === 'studio') {
+        mainColumnGroup.position.set(0, 0, 0);
+      }
+    }
+
+    function onWindowResize() {
+      const container = document.getElementById('canvas-container');
+      if (!container) return;
+      camera.aspect = container.clientWidth / container.clientHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(container.clientWidth, container.clientHeight);
+    }
+
+    // =========================================================================
+    // 9. REAL-TIME STRUCTURAL MECHANICS & STRESS HEATMAP ENGINE
+    // =========================================================================
+    function updateStructuralPhysics() {
+      const D = state.diameter;
+      const R = D * 0.5;
+      const area = Math.PI * R * R; // m^2
+      const sectionModulus = (Math.PI * Math.pow(D, 3)) / 32; // m^3
+      const totalH = mainColumnGroup ? mainColumnGroup.userData.totalHeight : (state.baseHeight + state.shaftHeight + 0.6);
+
+      // 1. Axial Compressive Stress (sigma = P / A) in MPa
+      const axialForceN = state.axialLoad * 1000;
+      const axialStressMPa = (axialForceN / area) / 1e6;
+
+      // 2. Lateral Wind Force (F_w = 0.5 * rho * v^2 * Cd * A_proj)
+      const windVelMs = state.windSpeed / 3.6;
+      const dynamicPressure = 0.5 * 1.225 * windVelMs * windVelMs; // Pa
+      const projectedArea = D * totalH;
+      const windForceKN = (dynamicPressure * 1.15 * projectedArea) / 1000;
+
+      // 3. Eccentricity & Seismic Lateral Inertia
+      const eccRad = (state.forceAngle * Math.PI) / 180;
+      const eccentricMoment = state.axialLoad * Math.sin(eccRad) * (totalH * 0.5);
+      const windMoment = windForceKN * (totalH * 0.5);
+      const seismicForceKN = state.quakeActive ? (state.axialLoad * state.quakeMag * 0.65) : 0;
+      const seismicMoment = seismicForceKN * (totalH * 0.6);
+
+      const totalMoment = Math.abs(eccentricMoment) + windMoment + seismicMoment; // kN*m
+
+      // 4. Bending Stress & Slenderness Ratio
+      const bendingStressMPa = ((totalMoment * 1000) / sectionModulus) / 1e6;
+      const slenderness = totalH / D;
+
+      // 5. Overturning Stability (Core Kern radius = D/8 for masonry no-tension rule)
+      const resultantEccentricity = totalMoment / Math.max(1, state.axialLoad); // meters
+      const kernLimit = D * 0.38; // Tipping threshold
+      const safetyFactor = Math.max(0.2, kernLimit / Math.max(0.02, resultantEccentricity));
+      const utilizationPct = Math.min(100, Math.round((1 / safetyFactor) * 100));
+
+      // 6. Stacked Drums vs. Solid Monolith Joint & Damping Mechanics
+      const isStacked = state.constructionMode === 'stacked';
+      const totalLateralKN = windForceKN + seismicForceKN + Math.abs(state.axialLoad * Math.sin(eccRad));
+      const dowelClampBonusKN = !isStacked ? 9999 : (
+        (state.jointMechanism === 'empolon' ? 260 : 0) +
+        (state.jointMechanism === 'dovetail' ? 340 : 0) +
+        (state.jointMechanism === 'lead_cushion' ? 110 : 0) +
+        (state.jointMechanism === 'combined' ? 520 : 0)
+      );
+      const shearCapacityKN = state.axialLoad * state.jointFriction + dowelClampBonusKN;
+      const shearRatioPct = Math.min(150, Math.round((totalLateralKN / Math.max(1, shearCapacityKN)) * 100));
+
+      // Hysteretic damping: stacked drums dissipate energy via interface rocking & lead/cushion yield
+      const drumFactor = isStacked ? Math.min(1.4, state.drumCount / 7) : 0;
+      const dampingPct = isStacked
+        ? (3.2 + drumFactor * 4.5 + state.cushionCompliance * 4.8 + (state.quakeActive ? 2.4 : 0)).toFixed(1)
+        : (1.4 + (state.quakeActive ? 0.5 : 0)).toFixed(1);
+
+      // Joint Drift Estimation (mm) — monolithic shaft has 0 inter-drum joint slip
+      const drumDriftMm = isStacked
+        ? ((windForceKN * 0.04 + seismicForceKN * 0.038) * (slenderness / 5.5) * (1.15 - state.jointFriction * 0.35))
+        : 0.0;
+
+      // Update Telemetry DOM Readouts
+      document.getElementById('tele-stress').textContent = `${(axialStressMPa + bendingStressMPa).toFixed(2)} MPa`;
+      document.getElementById('tele-slenderness').textContent = `${slenderness.toFixed(2)} (H/D)`;
+      document.getElementById('tele-moment').textContent = `${Math.round(totalMoment)} kN·m`;
+      document.getElementById('tele-drift').textContent = isStacked ? `${drumDriftMm.toFixed(1)} mm` : `0.0 mm (Monolith)`;
+      document.getElementById('tele-damping').textContent = `${dampingPct}%`;
+      document.getElementById('tele-damping-sub').textContent = isStacked ? `${state.drumCount} Drums • ${state.jointMechanism.replace('_', ' ')}` : `Continuous Stone Shaft`;
+      document.getElementById('tele-shear-ratio').textContent = isStacked ? `${shearRatioPct}% Cap.` : `N/A (Monolith)`;
+      document.getElementById('tele-shear-sub').textContent = isStacked ? `μ=${state.jointFriction.toFixed(2)} + Joint Lock` : `No Horizontal Bed Seams`;
+      document.getElementById('tele-util-pct').textContent = `${utilizationPct}%`;
+      document.getElementById('tele-util-bar').style.width = `${utilizationPct}%`;
+
+      const badge = document.getElementById('status-badge');
+      if (utilizationPct < 55) {
+        badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
+        badge.textContent = `STABLE • FoS ${safetyFactor.toFixed(1)}`;
+      } else if (utilizationPct < 85) {
+        badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/40';
+        badge.textContent = `HIGH BENDING • FoS ${safetyFactor.toFixed(1)}`;
+      } else {
+        badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-rose-500/25 text-rose-300 border border-rose-500/50 animate-pulse';
+        badge.textContent = `CRITICAL ROCKING • FoS ${safetyFactor.toFixed(1)}`;
+      }
+
+      // Update Force Vector Arrows in 3D Scene
+      if (vectorGroup && mainColumnGroup) {
+        const colPos = mainColumnGroup.position;
+        const axialArrow = vectorGroup.getObjectByName('axialArrow');
+        const windArrow = vectorGroup.getObjectByName('windArrow');
+
+        if (axialArrow) {
+          const dir = new THREE.Vector3(Math.sin(eccRad), -Math.cos(eccRad), 0).normalize();
+          const len = 1.2 + (state.axialLoad / 4500) * 2.2;
+          axialArrow.position.set(colPos.x - dir.x * len, totalH + 0.3 - dir.y * len, colPos.z);
+          axialArrow.setDirection(dir);
+          axialArrow.setLength(len, 0.45, 0.28);
+        }
+
+        if (windArrow) {
+          const wRad = (state.windAngle * Math.PI) / 180;
+          const wDir = new THREE.Vector3(Math.cos(wRad), 0, Math.sin(wRad)).normalize();
+          const wLen = Math.max(0.01, (state.windSpeed / 180) * 3.2);
+          windArrow.visible = state.windSpeed > 0;
+          windArrow.position.set(
+            colPos.x - wDir.x * (wLen + D * 0.8),
+            state.baseHeight + state.shaftHeight * 0.55,
+            colPos.z - wDir.z * (wLen + D * 0.8)
+          );
+          windArrow.setDirection(wDir);
+          windArrow.setLength(wLen, 0.42, 0.25);
+        }
+      }
+
+      // Update Vertex Stress Colors if Heatmap Active
+      if (state.showStressHeatmap) {
+        applyStressHeatmapColors(axialStressMPa, bendingStressMPa);
+      }
+
+      return { totalMoment, windForceKN, seismicForceKN, slenderness };
+    }
+
+    function applyStressHeatmapColors(axialMPa, bendingMPa) {
+      const wRad = (state.windAngle * Math.PI) / 180;
+      const windDirX = Math.cos(wRad);
+      const windDirZ = Math.sin(wRad);
+
+      columnDrums.forEach(drum => {
+        const geo = drum.mesh.geometry;
+        const pos = geo.attributes.position;
+        const col = geo.attributes.color;
+        const heightRatio = 1 - (drum.index / drum.total) * 0.45; // Higher bending moment near base
+
+        for (let i = 0; i < pos.count; i++) {
+          const vx = pos.getX(i);
+          const vz = pos.getZ(i);
+          // Projection along lateral load direction (-1 windward tension, +1 leeward compression)
+          const sideFactor = (vx * windDirX + vz * windDirZ) / (state.diameter * 0.5);
+          const localStress = (axialMPa * 0.12) + (bendingMPa * 0.22 * heightRatio * sideFactor);
+
+          // Map stress to scientific color ramp (Blue = Tensile relief, Green = Optimal compression, Red = High compressive concentration)
+          const norm = Math.min(1, Math.max(0, 0.42 + localStress * 0.14));
+          let r, g, b;
+          if (norm < 0.5) {
+            const t = norm * 2;
+            r = 0.15 * (1 - t) + 0.16 * t;
+            g = 0.55 * (1 - t) + 0.82 * t;
+            b = 0.95 * (1 - t) + 0.45 * t;
+          } else {
+            const t = (norm - 0.5) * 2;
+            r = 0.16 * (1 - t) + 0.96 * t;
+            g = 0.82 * (1 - t) + 0.22 * t;
+            b = 0.45 * (1 - t) + 0.18 * t;
+          }
+          col.setXYZ(i, r, g, b);
+        }
+        col.needsUpdate = true;
+      });
+    }
+
+    // =========================================================================
+    // 10. 3D PROJECTED ANATOMICAL CALLOUT LABELS
+    // =========================================================================
+    function updateProjectedCallouts() {
+      const layer = document.getElementById('callout-layer');
+      if (!state.showCallouts || !mainColumnGroup || document.getElementById('view-lab').classList.contains('hidden')) {
+        layer.innerHTML = '';
+        return;
+      }
+
+      const order = ORDERS_DATA[state.currentOrder];
+      const u = mainColumnGroup.userData;
+      const basePos = mainColumnGroup.position;
+
+      const points = [
+        {
+          label: 'CAPITAL',
+          sub: order.hasAcanthus ? 'Acanthus & Abacus' : (order.hasVolutes ? 'Volutes & Echinus' : 'Echinus & Abacus'),
+          pos: new THREE.Vector3(basePos.x + u.diameter * 0.72, u.baseHeight + u.shaftHeight + u.capitalHeight * 0.5, basePos.z)
+        },
+        {
+          label: 'SHAFT & FLUTES',
+          sub: `${order.flutes > 0 ? order.flutes + ' Flutes' : 'Smooth'} • Entasis ${state.entasis}%`,
+          pos: new THREE.Vector3(basePos.x - u.diameter * 0.62, u.baseHeight + u.shaftHeight * 0.52, basePos.z)
+        },
+        {
+          label: u.baseHeight > 0.05 ? 'MOLDED BASE' : 'STYLOBATE JOINT',
+          sub: u.baseHeight > 0.05 ? `Plinth & Torus (${u.baseHeight.toFixed(2)}m)` : 'Direct Doric Bearing',
+          pos: new THREE.Vector3(basePos.x + u.diameter * 0.75, Math.max(0.25, u.baseHeight * 0.5), basePos.z)
+        }
+      ];
+
+      let html = '';
+      points.forEach(pt => {
+        const projected = pt.pos.clone().project(camera);
+        if (projected.z > 1) return; // Behind camera
+        const x = (projected.x * 0.5 + 0.5) * renderer.domElement.clientWidth;
+        const y = (-projected.y * 0.5 + 0.5) * renderer.domElement.clientHeight;
+
+        if (x > 20 && x < renderer.domElement.clientWidth - 20 && y > 40 && y < renderer.domElement.clientHeight - 40) {
+          html += `
+            <div class="callout-pin flex items-center gap-2" style="left:${x}px; top:${y}px;">
+              <div class="w-2.5 h-2.5 rounded-full bg-travertine-300 pulse-dot relative shrink-0"></div>
+              <div class="px-2.5 py-1 rounded-lg glass-panel border border-travertine-400/40 shadow-lg">
+                <div class="text-[10px] font-mono font-bold text-travertine-200 leading-none">${pt.label}</div>
+                <div class="text-[9px] text-slate-300 mt-0.5 whitespace-nowrap">${pt.sub}</div>
+              </div>
+            </div>
+          `;
+        }
+      });
+      layer.innerHTML = html;
+    }
+
+    // =========================================================================
+    // 11. ANIMATION LOOP (WIND, EARTHQUAKE ROCKING, PEOPLE & CAMERA)
+    // =========================================================================
+    let lastTimestamp = 0;
+    function animate(timestamp = 0) {
+      requestAnimationFrame(animate);
+
+      const rawDt = Math.min(0.05, (timestamp - lastTimestamp) / 1000 || 0.016);
+      lastTimestamp = timestamp;
+
+      if (state.isPlaying) {
+        stepPhysicsFrame(rawDt * state.simSpeed);
+      }
+
+      // Smooth Camera Focus Interpolation
+      if (isCameraTransitioning) {
+        camera.position.lerp(cameraPosGoal, 0.08);
+        controls.target.lerp(cameraTargetGoal, 0.08);
+        if (camera.position.distanceTo(cameraPosGoal) < 0.05) {
+          isCameraTransitioning = false;
+        }
+      }
+
+      controls.update();
+      updateProjectedCallouts();
+      renderer.render(scene, camera);
+    }
+
+    function stepPhysicsFrame(dt) {
+      state.simTime += dt;
+      document.getElementById('sim-clock').textContent = `T+ ${state.simTime.toFixed(1).padStart(4, '0')}s`;
+
+      // 1. Animate Wind Streaks
+      const wRad = (state.windAngle * Math.PI) / 180;
+      const wDirX = Math.cos(wRad);
+      const wDirZ = Math.sin(wRad);
+      const windVel = (state.windSpeed / 35) * 6.5;
+
+      windGroup.visible = state.windSpeed > 0;
+      windParticles.forEach(p => {
+        p.mesh.rotation.y = -wRad;
+        p.mesh.position.x += wDirX * windVel * p.speedOffset * dt;
+        p.mesh.position.z += wDirZ * windVel * p.speedOffset * dt;
+
+        if (p.mesh.position.x > 9) p.mesh.position.x = -9;
+        if (p.mesh.position.x < -9) p.mesh.position.x = 9;
+        if (p.mesh.position.z > 9) p.mesh.position.z = -9;
+        if (p.mesh.position.z < -9) p.mesh.position.z = 9;
+      });
+
+      // 2. Column Dynamic Response: Wind Gust Sway + Multi-Drum Earthquake Rocking
+      const gustFactor = (state.windSpeed / 180) * 0.018 * (1 + 0.35 * Math.sin(state.simTime * 3.2));
+      let quakeX = 0;
+      let quakeZ = 0;
+
+      if (state.quakeActive) {
+        // Multi-frequency seismic ground wave (P-wave + S-wave)
+        const amp = state.quakeMag * 0.085;
+        quakeX = amp * (Math.sin(state.simTime * 14.5) * 0.65 + Math.sin(state.simTime * 23.0) * 0.35);
+        quakeZ = amp * 0.55 * Math.cos(state.simTime * 12.2);
+
+        if (templeGroup && templeGroup.visible) {
+          templeGroup.position.x = quakeX * 0.7;
+          templeGroup.position.z = quakeZ * 0.7;
+        }
+      } else if (templeGroup) {
+        templeGroup.position.set(0, 0, 0);
+      }
+
+      // Apply micro-rocking & drum shear displacement across individual column drums
+      columnDrums.forEach(drum => {
+        const hRatio = (drum.index + 1) / drum.total;
+        const windDeflectX = wDirX * gustFactor * Math.pow(hRatio, 1.6);
+        const windDeflectZ = wDirZ * gustFactor * Math.pow(hRatio, 1.6);
+
+        // Counter-phase rocking of individual drums under earthquake loading
+        const drumRockX = state.quakeActive ? Math.sin(state.simTime * 14.5 - drum.index * 0.45) * state.quakeMag * 0.045 * hRatio : 0;
+        const drumRockZ = state.quakeActive ? Math.cos(state.simTime * 12.2 - drum.index * 0.35) * state.quakeMag * 0.03 * hRatio : 0;
+
+        drum.group.position.x = windDeflectX + drumRockX;
+        drum.group.position.z = windDeflectZ + drumRockZ;
+        drum.group.rotation.z = -(windDeflectX + drumRockX) * 0.14;
+        drum.group.rotation.x = (windDeflectZ + drumRockZ) * 0.14;
+      });
+
+      // 3. Animate Scaled Human Visitors Walking Up Temple Steps
+      if (state.sceneMode === 'temple' && humanVisitors.length > 0) {
+        humanVisitors.forEach(v => {
+          v.z -= v.speed * dt;
+          const minZ = -v.spacing * 1.05;
+          const maxZ = 8.2;
+          if (v.z < minZ) v.z = maxZ;
+
+          // Compute exact step elevation as visitor climbs the 3 stylobate steps
+          // Steps span roughly z = 2.6 down to z = 1.3
+          let targetY = 0;
+          if (v.z > 2.6) {
+            targetY = -v.totalStepH;
+          } else if (v.z > 1.3) {
+            const climbProgress = (2.6 - v.z) / 1.3;
+            targetY = -v.totalStepH * (1 - climbProgress);
+          } else {
+            targetY = 0;
+          }
+
+          v.mesh.position.set(v.laneX + quakeX * 0.5, targetY, v.z);
+
+          // Articulated stride animation
+          const stride = Math.sin(state.simTime * 5.2 * v.speed + v.phase);
+          v.mesh.userData.leftLeg.rotation.x = stride * 0.45;
+          v.mesh.userData.rightLeg.rotation.x = -stride * 0.45;
+          v.mesh.userData.leftArm.rotation.x = -stride * 0.3;
+          v.mesh.userData.rightArm.rotation.x = stride * 0.3;
+        });
+      }
+    }
+
+    // =========================================================================
+    // 12. UI INTERACTION HANDLERS & CONTROLS
+    // =========================================================================
+    function selectOrder(orderKey) {
+      state.currentOrder = orderKey;
+      const o = ORDERS_DATA[orderKey];
+
+      // Update button active styles
+      document.querySelectorAll('.order-btn').forEach(btn => {
+        if (btn.dataset.order === orderKey) {
+          btn.className = 'order-btn px-2.5 py-2 rounded-xl text-left text-xs border transition bg-travertine-500/20 border-travertine-400 text-white ' + (btn.classList.contains('col-span-2') ? 'col-span-2' : '');
+        } else {
+          btn.className = 'order-btn px-2.5 py-2 rounded-xl text-left text-xs border border-slate-800 bg-obsidian-900/70 hover:border-slate-600 text-slate-300 transition ' + (btn.classList.contains('col-span-2') ? 'col-span-2' : '');
+        }
+      });
+
+      // Reset sliders to order canonical proportions
+      resetOrderDimensions();
+    }
+
+    function resetOrderDimensions() {
+      const o = ORDERS_DATA[state.currentOrder];
+      state.diameter = o.defaultDiameter;
+      state.shaftHeight = o.defaultShaftH;
+      state.baseHeight = o.defaultBaseH;
+      state.capitalScale = o.defaultCapScale;
+      state.entasis = o.defaultEntasis;
+      state.fluteDepth = 1.0;
+
+      document.getElementById('slider-diameter').value = state.diameter;
+      document.getElementById('slider-shaftHeight').value = state.shaftHeight;
+      document.getElementById('slider-baseHeight').value = state.baseHeight;
+      document.getElementById('slider-capitalScale').value = state.capitalScale;
+      document.getElementById('slider-entasis').value = state.entasis;
+      document.getElementById('slider-fluteDepth').value = 100;
+
+      document.getElementById('info-order-title').textContent = o.name;
+      document.getElementById('info-order-origin').textContent = o.origin;
+      document.getElementById('info-order-desc').textContent = o.description;
+      document.getElementById('val-fluteCount').textContent = o.flutes;
+
+      updateGeometryParams();
+    }
+
+    function updateGeometryParams() {
+      state.diameter = parseFloat(document.getElementById('slider-diameter').value);
+      state.shaftHeight = parseFloat(document.getElementById('slider-shaftHeight').value);
+      state.baseHeight = parseFloat(document.getElementById('slider-baseHeight').value);
+      state.capitalScale = parseFloat(document.getElementById('slider-capitalScale').value);
+      state.entasis = parseFloat(document.getElementById('slider-entasis').value);
+      state.fluteDepth = parseFloat(document.getElementById('slider-fluteDepth').value) / 100;
+
+      document.getElementById('val-diameter').textContent = `${state.diameter.toFixed(2)} m`;
+      document.getElementById('val-shaftHeight').textContent = `${state.shaftHeight.toFixed(2)} m`;
+      document.getElementById('val-baseHeight').textContent = `${state.baseHeight.toFixed(2)} m`;
+      document.getElementById('val-capitalScale').textContent = `${state.capitalScale.toFixed(2)}×`;
+      document.getElementById('val-entasis').textContent = `${state.entasis.toFixed(1)}%`;
+      document.getElementById('val-fluteDepth').textContent = `${Math.round(state.fluteDepth * 100)}%`;
+
+      // Update Modular Ratios in Info Card
+      const D = state.diameter;
+      const capH = D * 0.52 * state.capitalScale;
+      document.getElementById('ratio-base').textContent = `${(state.baseHeight / D).toFixed(2)} D`;
+      document.getElementById('ratio-shaft').textContent = `${(state.shaftHeight / D).toFixed(2)} D`;
+      document.getElementById('ratio-capital').textContent = `${(capH / D).toFixed(2)} D`;
+
+      rebuildSceneObjects();
+      updateStructuralPhysics();
+    }
+
+    function updateForceParams() {
+      state.axialLoad = parseFloat(document.getElementById('slider-axialLoad').value);
+      state.forceAngle = parseFloat(document.getElementById('slider-forceAngle').value);
+      state.windSpeed = parseFloat(document.getElementById('slider-windSpeed').value);
+      state.windAngle = parseFloat(document.getElementById('slider-windAngle').value);
+      state.quakeMag = parseFloat(document.getElementById('slider-quakeMag').value);
+
+      const dirs = ['W', 'SW', 'S', 'SE', 'E', 'NE', 'N', 'NW', 'W'];
+      const dirLabel = dirs[Math.round(state.windAngle / 45)];
+
+      document.getElementById('val-axialLoad').textContent = `${state.axialLoad} kN`;
+      document.getElementById('val-forceAngle').textContent = `${state.forceAngle}°`;
+      document.getElementById('val-windSpeed').textContent = `${state.windSpeed} km/h`;
+      document.getElementById('val-windAngle').textContent = `${state.windAngle}° (${dirLabel})`;
+      document.getElementById('val-quakeMag').textContent = `${state.quakeMag.toFixed(2)} g (M ${(5.2 + state.quakeMag * 2.8).toFixed(1)})`;
+
+      updateStructuralPhysics();
+    }
+
+    function toggleEarthquake() {
+      state.quakeActive = !state.quakeActive;
+      const btn = document.getElementById('btn-quake-toggle');
+      if (state.quakeActive) {
+        btn.textContent = 'STOP QUAKE';
+        btn.className = 'px-2.5 py-1 rounded-lg text-[11px] font-mono font-semibold bg-rose-500 text-white shadow-lg shadow-rose-500/30 animate-pulse';
+      } else {
+        btn.textContent = 'ACTIVATE QUAKE';
+        btn.className = 'px-2.5 py-1 rounded-lg text-[11px] font-mono font-semibold bg-rose-500/20 text-rose-300 border border-rose-500/40 hover:bg-rose-500/30 transition';
+      }
+      updateStructuralPhysics();
+    }
+
+    function setSceneMode(mode) {
+      state.sceneMode = mode;
+      const btnStudio = document.getElementById('btn-mode-studio');
+      const btnTemple = document.getElementById('btn-mode-temple');
+
+      if (mode === 'studio') {
+        btnStudio.className = 'px-2.5 py-1 rounded-lg text-[11px] font-medium bg-travertine-500 text-obsidian-950 font-semibold transition';
+        btnTemple.className = 'px-2.5 py-1 rounded-lg text-[11px] font-medium text-slate-300 hover:text-white transition';
+        mainColumnGroup.position.set(0, 0, 0);
+        if (templeGroup) templeGroup.visible = false;
+        if (peopleGroup) peopleGroup.visible = false;
+      } else {
+        btnTemple.className = 'px-2.5 py-1 rounded-lg text-[11px] font-medium bg-travertine-500 text-obsidian-950 font-semibold transition';
+        btnStudio.className = 'px-2.5 py-1 rounded-lg text-[11px] font-medium text-slate-300 hover:text-white transition';
+        const spacing = state.diameter * 3.1;
+        mainColumnGroup.position.set(-0.5 * spacing, 0, 0);
+        if (templeGroup) templeGroup.visible = true;
+        if (peopleGroup) peopleGroup.visible = true;
+      }
+      updateStructuralPhysics();
+      focusCamera('full');
+    }
+
+    function focusCamera(zone) {
+      if (!mainColumnGroup) return;
+      const u = mainColumnGroup.userData;
+      const bx = mainColumnGroup.position.x;
+      const bz = mainColumnGroup.position.z;
+
+      if (zone === 'full') {
+        const midY = u.totalHeight * 0.5;
+        const dist = state.sceneMode === 'temple' ? Math.max(15, u.totalHeight * 2.1) : Math.max(9.5, u.totalHeight * 1.45);
+        cameraTargetGoal.set(state.sceneMode === 'temple' ? 0 : bx, midY, bz);
+        cameraPosGoal.set(state.sceneMode === 'temple' ? 2.5 : bx, midY + 0.8, bz + dist);
+      } else if (zone === 'capital') {
+        const capY = u.baseHeight + u.shaftHeight + u.capitalHeight * 0.45;
+        cameraTargetGoal.set(bx, capY, bz);
+        cameraPosGoal.set(bx + u.diameter * 1.3, capY + 0.35, bz + u.diameter * 2.5);
+      } else if (zone === 'shaft') {
+        const shaftY = u.baseHeight + u.shaftHeight * 0.5;
+        cameraTargetGoal.set(bx, shaftY, bz);
+        cameraPosGoal.set(bx - u.diameter * 1.5, shaftY, bz + u.diameter * 2.8);
+      } else if (zone === 'base') {
+        const baseY = Math.max(0.35, u.baseHeight * 0.55);
+        cameraTargetGoal.set(bx, baseY, bz);
+        cameraPosGoal.set(bx + u.diameter * 1.4, baseY + 0.45, bz + u.diameter * 2.6);
+      }
+      isCameraTransitioning = true;
+    }
+
+    function toggleStressHeatmap() {
+      state.showStressHeatmap = !state.showStressHeatmap;
+      const btn = document.getElementById('btn-heatmap');
+      if (state.showStressHeatmap) {
+        btn.className = 'px-2 py-1 rounded-lg text-[11px] bg-amber-500/30 text-amber-200 border border-amber-400/60 transition flex items-center gap-1';
+      } else {
+        btn.className = 'px-2 py-1 rounded-lg text-[11px] bg-slate-800/80 hover:bg-slate-700 text-amber-300 border border-slate-700/60 transition flex items-center gap-1';
+      }
+      rebuildSceneObjects();
+      updateStructuralPhysics();
+    }
+
+    function toggleCallouts() {
+      state.showCallouts = !state.showCallouts;
+      const btn = document.getElementById('btn-callouts');
+      btn.className = state.showCallouts
+        ? 'px-2 py-1 rounded-lg text-[11px] bg-travertine-500/20 text-travertine-200 border border-travertine-400/40 transition'
+        : 'px-2 py-1 rounded-lg text-[11px] bg-slate-800/80 text-slate-400 border border-slate-700/60 transition';
+    }
+
+    function toggleXrayDrums() {
+      state.showXrayDrums = !state.showXrayDrums;
+      const btn = document.getElementById('btn-xray');
+      btn.className = state.showXrayDrums
+        ? 'px-2 py-1 rounded-lg text-[11px] bg-cyan-500/25 text-cyan-200 border border-cyan-400/50 transition'
+        : 'px-2 py-1 rounded-lg text-[11px] bg-slate-800/80 hover:bg-slate-700 text-cyan-300 border border-slate-700/60 transition';
+      drumJointRings.forEach(r => r.visible = state.showXrayDrums || state.explodeDrums);
+    }
+
+    function toggleExplodeDrums() {
+      state.explodeDrums = !state.explodeDrums;
+      const btn = document.getElementById('btn-explode');
+      if (state.explodeDrums) {
+        btn.className = 'px-2 py-1 rounded-lg text-[11px] bg-travertine-500/30 text-travertine-100 border border-travertine-400/60 transition font-semibold';
+        if (state.constructionMode !== 'stacked') {
+          setConstructionMode('stacked');
+          return;
+        }
+      } else {
+        btn.className = 'px-2 py-1 rounded-lg text-[11px] bg-slate-800/80 hover:bg-slate-700 text-travertine-300 border border-slate-700/60 transition';
+      }
+      rebuildSceneObjects();
+      updateStructuralPhysics();
+    }
+
+    function setConstructionMode(mode) {
+      state.constructionMode = mode;
+      const btnStacked = document.getElementById('btn-const-stacked');
+      const btnMonolith = document.getElementById('btn-const-monolith');
+      const stackedControls = document.getElementById('stacked-joint-controls');
+      const monolithNote = document.getElementById('monolith-note-card');
+
+      if (mode === 'stacked') {
+        btnStacked.className = 'px-2 py-1.5 rounded-lg text-[11px] font-semibold bg-travertine-500 text-obsidian-950 transition';
+        btnMonolith.className = 'px-2 py-1.5 rounded-lg text-[11px] font-medium text-slate-300 hover:text-white transition';
+        stackedControls.classList.remove('hidden');
+        monolithNote.classList.add('hidden');
+      } else {
+        state.explodeDrums = false;
+        const expBtn = document.getElementById('btn-explode');
+        if (expBtn) expBtn.className = 'px-2 py-1 rounded-lg text-[11px] bg-slate-800/80 hover:bg-slate-700 text-travertine-300 border border-slate-700/60 transition';
+        btnMonolith.className = 'px-2 py-1.5 rounded-lg text-[11px] font-semibold bg-cyan-500 text-obsidian-950 transition';
+        btnStacked.className = 'px-2 py-1.5 rounded-lg text-[11px] font-medium text-slate-300 hover:text-white transition';
+        stackedControls.classList.add('hidden');
+        monolithNote.classList.remove('hidden');
+      }
+
+      rebuildSceneObjects();
+      updateStructuralPhysics();
+    }
+
+    function updateJointParams() {
+      state.drumCount = parseInt(document.getElementById('slider-drumCount').value, 10);
+      state.jointMechanism = document.getElementById('select-jointMechanism').value;
+      state.jointFriction = parseFloat(document.getElementById('slider-jointFriction').value);
+      state.cushionCompliance = parseFloat(document.getElementById('slider-cushionCompliance').value) / 100;
+
+      const avgDrumH = state.shaftHeight / Math.max(1, state.drumCount);
+      document.getElementById('val-drumCount').textContent = `${state.drumCount} drums`;
+      document.getElementById('val-drumHeight').textContent = `${avgDrumH.toFixed(2)}m`;
+      document.getElementById('val-jointFriction').textContent = `${state.jointFriction.toFixed(2)}`;
+      document.getElementById('val-cushionCompliance').textContent = `${Math.round(state.cushionCompliance * 100)}%`;
+
+      rebuildSceneObjects();
+      updateStructuralPhysics();
+    }
+
+    // Animation Playback Controls
+    function togglePlayPause() {
+      state.isPlaying = !state.isPlaying;
+      document.getElementById('icon-pause').classList.toggle('hidden', !state.isPlaying);
+      document.getElementById('icon-play').classList.toggle('hidden', state.isPlaying);
+      const dot = document.getElementById('sim-status-dot');
+      dot.className = state.isPlaying ? 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse' : 'w-2 h-2 rounded-full bg-amber-400';
+    }
+
+    function stepSimulation() {
+      if (state.isPlaying) togglePlayPause();
+      stepPhysicsFrame(0.12);
+    }
+
+    function resetSimulation() {
+      state.simTime = 0;
+      state.quakeActive = false;
+      document.getElementById('btn-quake-toggle').textContent = 'ACTIVATE QUAKE';
+      document.getElementById('btn-quake-toggle').className = 'px-2.5 py-1 rounded-lg text-[11px] font-mono font-semibold bg-rose-500/20 text-rose-300 border border-rose-500/40 hover:bg-rose-500/30 transition';
+      document.getElementById('slider-windSpeed').value = 35;
+      document.getElementById('slider-forceAngle').value = 0;
+      document.getElementById('slider-axialLoad').value = 850;
+      updateForceParams();
+      focusCamera('full');
+    }
+
+    function setSimSpeed(spd) {
+      state.simSpeed = spd;
+      document.querySelectorAll('.speed-btn').forEach(b => {
+        if (parseFloat(b.textContent) === spd) {
+          b.className = 'speed-btn px-1.5 py-1 rounded text-[11px] font-mono bg-travertine-500/25 text-travertine-200 border border-travertine-400/30';
+        } else {
+          b.className = 'speed-btn px-1.5 py-1 rounded text-[11px] font-mono text-slate-400 hover:text-white';
+        }
+      });
+    }
+
+    // Drawer & Main View Switchers
+    function toggleDrawer(side) {
+      const el = document.getElementById(`drawer-${side}`);
+      const hiddenClass = side === 'left' ? '-translate-x-[115%]' : 'translate-x-[115%]';
+      el.classList.toggle(hiddenClass);
+    }
+
+    function switchMainView(viewName) {
+      ['lab', 'joints', 'history', 'videos', 'precedents'].forEach(v => {
+        document.getElementById(`view-${v}`).classList.toggle('hidden', v !== viewName);
+        const tab = document.getElementById(`nav-${v}`);
+        if (v === viewName) {
+          tab.className = 'nav-tab px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs font-medium transition-all bg-travertine-500/20 text-travertine-200 border border-travertine-400/30 whitespace-nowrap';
+        } else {
+          tab.className = 'nav-tab px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs font-medium text-slate-400 hover:text-slate-200 transition-all whitespace-nowrap';
+        }
+      });
+
+      document.getElementById('lab-sidebar-toggles').classList.toggle('hidden', viewName !== 'lab');
+      if (viewName === 'lab') {
+        setTimeout(onWindowResize, 50);
+      }
+    }
+
+    // Render Explorable Modern & Historic Buildings List
+    function renderPrecedents(filterEra = 'all') {
+      const grid = document.getElementById('precedents-grid');
+      const items = filterEra === 'all' ? PRECEDENTS_DATA : PRECEDENTS_DATA.filter(p => p.era === filterEra);
+
+      grid.innerHTML = items.map(item => `
+        <div class="p-5 rounded-2xl bg-obsidian-900 border border-slate-800 hover:border-travertine-500/40 transition flex flex-col justify-between space-y-4">
+          <div class="space-y-2">
+            <div class="flex items-center justify-between text-[11px] font-mono">
+              <span class="px-2 py-0.5 rounded bg-travertine-500/15 text-travertine-300 border border-travertine-500/30">${item.era}</span>
+              <span class="text-slate-400">${item.year}</span>
+            </div>
+            <h3 class="font-serif text-base font-bold text-white">${item.title}</h3>
+            <div class="text-xs font-mono text-amber-300/90">${item.order}</div>
+            <div class="text-[11px] text-slate-400"><strong>Material:</strong> ${item.material}</div>
+            <p class="text-xs text-slate-300 leading-relaxed pt-1">${item.innovation}</p>
+          </div>
+          <div class="pt-3 border-t border-slate-800 flex items-center justify-between">
+            <span class="text-[10px] font-mono text-slate-500">Structural Case Study</span>
+            <a href="${item.link}" target="_blank" rel="noopener noreferrer" class="text-xs font-medium text-travertine-300 hover:text-travertine-200 underline">
+              Explore Building ↗
+            </a>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function filterPrecedents(era) {
+      document.querySelectorAll('.prec-filter').forEach(btn => {
+        if ((era === 'all' && btn.textContent.includes('All')) || btn.textContent.includes(era)) {
+          btn.className = 'prec-filter px-3 py-1.5 rounded-xl text-xs font-medium bg-travertine-500 text-obsidian-950 font-semibold';
+        } else {
+          btn.className = 'prec-filter px-3 py-1.5 rounded-xl text-xs font-medium bg-obsidian-900 text-slate-300 border border-slate-800 hover:border-slate-600';
+        }
+      });
+      renderPrecedents(era);
+    }
+
+    // =========================================================================
+    // 13. WINDOW ONLOAD INITIALIZATION
+    // =========================================================================
+    window.onload = function () {
+      // Collapse drawers by default on narrow mobile screens so 3D viewport is unobstructed
+      if (window.innerWidth < 768) {
+        toggleDrawer('left');
+        toggleDrawer('right');
+      }
+      renderPrecedents('all');
+      initThreeScene();
+      animate();
+    };
+  </script>
+</body>
+</html>

@@ -1,0 +1,1569 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3D Human Biomechanics &amp; Gait Kinematics Studio</title>
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet" />
+  <!-- Three.js & OrbitControls via CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      background-color: #090d16;
+      color: #f1f5f9;
+      overflow-x: hidden;
+    }
+
+    .biomech-grid {
+      background-size: 36px 36px;
+      background-image:
+        linear-gradient(to right, rgba(56, 189, 248, 0.05) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(56, 189, 248, 0.05) 1px, transparent 1px);
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: #1e293b;
+      height: 6px;
+      border-radius: 999px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: #38bdf8;
+      cursor: pointer;
+      border: 2px solid #090d16;
+      box-shadow: 0 0 8px rgba(56, 189, 248, 0.65);
+      transition: transform 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.2);
+    }
+
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0f172a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 999px;
+    }
+
+    .callout-pin {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      transition: opacity 0.15s ease;
+      z-index: 15;
+    }
+    .callout-badge {
+      background: rgba(15, 23, 42, 0.9);
+      backdrop-filter: blur(6px);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.6);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans antialiased selection:bg-sky-500/30 selection:text-sky-200">
+
+  <!-- TOP STUDIO HEADER -->
+  <header class="bg-slate-900/95 border-b border-slate-800 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 z-30 sticky top-0 backdrop-blur-md">
+    <div class="flex items-center gap-3">
+      <div class="w-9 h-9 rounded-xl bg-sky-500/10 border border-sky-400/30 flex items-center justify-center text-sky-400 shadow-inner">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="4" r="2" />
+          <path d="M9 9h6l1 6h-2l-1 6h-2l-1-6H8l1-6z" />
+        </svg>
+      </div>
+      <div>
+        <div class="flex items-center gap-2">
+          <h1 class="text-sm sm:text-base font-bold tracking-tight text-slate-100">BIO<span class="text-sky-400">KINEMATICS</span> 3D</h1>
+          <span class="hidden sm:inline-block text-[10px] font-mono uppercase px-2 py-0.5 rounded-full bg-sky-500/10 text-sky-400 border border-sky-500/30">Human Gait &amp; Joint Load Lab</span>
+        </div>
+        <p class="text-[11px] text-slate-400 hidden md:block">Side-by-Side Male &amp; Female Anatomical Skeleton, Realistic Skin Envelope, 10km vs. Sprint Mechanics &amp; Incline Impact</p>
+      </div>
+    </div>
+
+    <!-- Subject Mode, Phenotype & Skin Layer Controls -->
+    <div class="flex flex-wrap items-center gap-2">
+      <!-- Subject Selector (Both / Male / Female) -->
+      <div class="bg-slate-950 p-1 rounded-xl border border-slate-800 flex items-center gap-1">
+        <button id="btn-subj-both" onclick="setSubjectMode('both')" class="px-2.5 py-1 rounded-lg text-xs font-semibold transition bg-sky-500 text-slate-950 shadow">
+          ♂♀ Side-by-Side
+        </button>
+        <button id="btn-subj-male" onclick="setSubjectMode('male')" class="px-2.5 py-1 rounded-lg text-xs font-semibold transition text-slate-400 hover:text-slate-200">
+          ♂ Male Only
+        </button>
+        <button id="btn-subj-female" onclick="setSubjectMode('female')" class="px-2.5 py-1 rounded-lg text-xs font-semibold transition text-slate-400 hover:text-slate-200">
+          ♀ Female Only
+        </button>
+      </div>
+
+      <!-- Phenotype / Ethnicity Selector -->
+      <div class="bg-slate-950 p-1 rounded-xl border border-slate-800 flex items-center gap-1">
+        <button id="btn-pheno-european" onclick="setPhenotype('european')" class="px-2 py-1 rounded-lg text-[11px] font-semibold transition bg-amber-500/90 text-slate-950 shadow">
+          Caucasian - European
+        </button>
+        <button id="btn-pheno-african" onclick="setPhenotype('african')" class="px-2 py-1 rounded-lg text-[11px] font-semibold transition text-slate-400 hover:text-slate-200">
+          African
+        </button>
+        <button id="btn-pheno-asian" onclick="setPhenotype('asian')" class="px-2 py-1 rounded-lg text-[11px] font-semibold transition text-slate-400 hover:text-slate-200">
+          Asian
+        </button>
+      </div>
+
+      <!-- Skin Coverage Toggle (Skin ON / X-Ray / Skeleton OFF) -->
+      <div class="bg-slate-950 p-1 rounded-xl border border-slate-800 flex items-center gap-1">
+        <button id="btn-view-external" onclick="setViewLayer('external')" class="px-2.5 py-1 rounded-lg text-xs font-semibold transition text-slate-400 hover:text-slate-200">
+          Skin ON
+        </button>
+        <button id="btn-view-xray" onclick="setViewLayer('xray')" class="px-2.5 py-1 rounded-lg text-xs font-semibold transition bg-indigo-500 text-white shadow">
+          X-Ray
+        </button>
+        <button id="btn-view-skeleton" onclick="setViewLayer('skeleton')" class="px-2.5 py-1 rounded-lg text-xs font-semibold transition text-slate-400 hover:text-slate-200">
+          Skin OFF
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN WORKSPACE -->
+  <div class="flex-1 flex flex-col lg:flex-row overflow-hidden">
+
+    <!-- LEFT SIDEBAR: GAIT MODES & TERRAIN INCLINE -->
+    <aside class="w-full lg:w-72 bg-slate-900 border-b lg:border-b-0 lg:border-r border-slate-800 flex flex-col shrink-0 z-20 lg:max-h-[calc(100vh-57px)] overflow-y-auto">
+      <div class="p-3 border-b border-slate-800">
+        <span class="text-[10px] font-mono uppercase tracking-wider text-slate-400 block mb-2">1. Locomotion &amp; Optimal Form Presets</span>
+        <div id="gait-preset-list" class="flex lg:flex-col gap-1.5 overflow-x-auto lg:overflow-visible">
+          <!-- Populated dynamically via JS -->
+        </div>
+      </div>
+
+      <!-- Terrain Gradient Presets & Slider -->
+      <div class="p-3.5 border-b border-slate-800 space-y-3">
+        <div class="flex items-center justify-between">
+          <span class="text-[10px] font-mono uppercase tracking-wider text-slate-400">2. Terrain Incline / Slope</span>
+          <span id="val-slope-badge" class="text-xs font-mono font-bold text-amber-400">0° Flat</span>
+        </div>
+
+        <div class="grid grid-cols-3 gap-1.5">
+          <button id="slope-downhill" onclick="setSlope(-10)" class="py-1.5 px-2 rounded-lg bg-slate-950 hover:bg-slate-800 border border-slate-800 text-[11px] font-semibold text-slate-300 transition">
+            ↘ -10° Down
+          </button>
+          <button id="slope-flat" onclick="setSlope(0)" class="py-1.5 px-2 rounded-lg bg-sky-500/20 border border-sky-400/60 text-[11px] font-semibold text-sky-300 transition">
+            → 0° Flat
+          </button>
+          <button id="slope-uphill" onclick="setSlope(12)" class="py-1.5 px-2 rounded-lg bg-slate-950 hover:bg-slate-800 border border-slate-800 text-[11px] font-semibold text-slate-300 transition">
+            ↗ +12° Up
+          </button>
+        </div>
+
+        <div>
+          <input id="slider-slope" type="range" min="-15" max="15" step="1" value="0" oninput="setSlope(parseFloat(this.value))" class="w-full" />
+          <div class="flex justify-between text-[10px] font-mono text-slate-500 mt-1">
+            <span>-15° Steep Down</span>
+            <span>0°</span>
+            <span>+15° Steep Up</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick Biomechanical Comparison Notes -->
+      <div class="p-3.5 space-y-2.5 hidden lg:block">
+        <span class="text-[10px] font-mono uppercase tracking-wider text-sky-400 block">Key Kinematic Insights</span>
+        <div id="left-insight-box" class="bg-slate-950/80 border border-slate-800 rounded-xl p-3 text-xs text-slate-300 leading-relaxed space-y-2">
+          <!-- Updated dynamically per mode -->
+        </div>
+      </div>
+    </aside>
+
+    <!-- CENTER 3D VIEWPORT -->
+    <main class="relative flex-1 min-h-[460px] lg:min-h-[calc(100vh-57px)] biomech-grid flex flex-col overflow-hidden">
+      <div id="canvas-container" class="relative flex-1 w-full h-full cursor-grab active:cursor-grabbing">
+        <!-- Three.js Canvas Mounts Here -->
+        <div id="callout-layer" class="absolute inset-0 pointer-events-none overflow-hidden"></div>
+      </div>
+
+      <!-- TOP-LEFT HUD: ACTIVE GAIT PROFILE & VECTOR LEGEND -->
+      <div class="absolute top-3 left-3 right-3 sm:right-auto max-w-md pointer-events-none z-20 flex flex-col gap-2">
+        <div class="bg-slate-900/90 backdrop-blur-md border border-slate-700/80 rounded-xl p-3 shadow-xl pointer-events-auto">
+          <div class="flex items-center justify-between gap-2">
+            <span id="hud-gait-badge" class="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-500/30">LONG DISTANCE • 10 KM</span>
+            <span id="hud-peak-grf" class="text-xs font-mono font-bold text-amber-400">Peak GRF: 2.65× BW</span>
+          </div>
+          <h2 id="hud-title" class="text-base sm:text-lg font-bold text-white mt-1">10 km Distance Optimal Form</h2>
+          <p id="hud-subtitle" class="text-xs text-slate-300 mt-0.5 leading-relaxed">Midfoot landing beneath center of mass, 178 spm cadence, 7° forward lean from ankles.</p>
+        </div>
+
+        <!-- Force Vector Color Legend -->
+        <div class="bg-slate-900/85 backdrop-blur-md border border-slate-800 rounded-xl px-3 py-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] pointer-events-auto">
+          <span class="flex items-center gap-1.5 font-mono text-emerald-400">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 inline-block"></span> Vertical GRF
+          </span>
+          <span class="flex items-center gap-1.5 font-mono text-amber-400">
+            <span class="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block"></span> Shear (Brake/Prop)
+          </span>
+          <span class="flex items-center gap-1.5 font-mono text-red-400">
+            <span class="w-2.5 h-2.5 rounded-full bg-red-500 inline-block"></span> Joint Compression
+          </span>
+          <span class="flex items-center gap-1.5 font-mono text-sky-400">
+            <span class="w-2.5 h-2.5 rounded-full bg-sky-400 inline-block"></span> Center of Mass
+          </span>
+        </div>
+      </div>
+
+      <!-- TOP-RIGHT HUD: CAMERA ZOOM PRESETS & OVERLAYS -->
+      <div class="hidden sm:flex flex-col gap-2 absolute top-3 right-3 z-20">
+        <div class="bg-slate-900/90 backdrop-blur-md border border-slate-700/80 rounded-xl p-2 flex flex-col gap-1.5 shadow-xl">
+          <span class="text-[10px] font-mono uppercase text-slate-400 px-1.5">Camera Zoom Presets</span>
+          <button onclick="setCameraPreset('full')" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-sky-500/20 hover:text-sky-300 text-xs text-slate-200 text-left transition flex items-center gap-1.5">
+            <span>🏃</span> Full Sagittal Profile
+          </button>
+          <button onclick="setCameraPreset('knee_ankle')" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-sky-500/20 hover:text-sky-300 text-xs text-slate-200 text-left transition flex items-center gap-1.5">
+            <span>🦵</span> Zoom: Knee &amp; Ankle
+          </button>
+          <button onclick="setCameraPreset('hip_spine')" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-sky-500/20 hover:text-sky-300 text-xs text-slate-200 text-left transition flex items-center gap-1.5">
+            <span>🦴</span> Zoom: Pelvis &amp; Lumbar
+          </button>
+          <button onclick="setCameraPreset('coronal')" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-sky-500/20 hover:text-sky-300 text-xs text-slate-200 text-left transition flex items-center gap-1.5">
+            <span>📐</span> Front Q-Angle View
+          </button>
+        </div>
+
+        <div class="bg-slate-900/90 backdrop-blur-md border border-slate-700/80 rounded-xl p-2 flex flex-col gap-1.5 shadow-xl">
+          <span class="text-[10px] font-mono uppercase text-slate-400 px-1.5">3D Overlays</span>
+          <label class="flex items-center justify-between gap-2 px-1.5 py-1 rounded hover:bg-slate-800/60 cursor-pointer text-xs text-slate-200">
+            <span>Force Vectors</span>
+            <input type="checkbox" id="toggle-vectors" checked onchange="toggleOverlay('vectors')" class="accent-sky-400 w-3.5 h-3.5 rounded" />
+          </label>
+          <label class="flex items-center justify-between gap-2 px-1.5 py-1 rounded hover:bg-slate-800/60 cursor-pointer text-xs text-slate-200">
+            <span>Joint Hotspots</span>
+            <input type="checkbox" id="toggle-hotspots" checked onchange="toggleOverlay('hotspots')" class="accent-sky-400 w-3.5 h-3.5 rounded" />
+          </label>
+          <label class="flex items-center justify-between gap-2 px-1.5 py-1 rounded hover:bg-slate-800/60 cursor-pointer text-xs text-slate-200">
+            <span>Anatomy Labels</span>
+            <input type="checkbox" id="toggle-labels" checked onchange="toggleOverlay('labels')" class="accent-sky-400 w-3.5 h-3.5 rounded" />
+          </label>
+        </div>
+      </div>
+
+      <!-- BOTTOM GAIT CYCLE SCRUBBER & PLAYBACK BAR -->
+      <div class="absolute bottom-3 left-3 right-3 z-20 flex justify-center pointer-events-none">
+        <div class="bg-slate-900/95 backdrop-blur-md border border-slate-700/90 rounded-2xl px-3.5 py-2.5 shadow-2xl flex flex-wrap items-center justify-center gap-3 pointer-events-auto max-w-3xl w-full">
+          <button id="btn-play-pause" onclick="togglePlay()" class="px-3.5 py-1.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-xs flex items-center gap-1.5 transition shadow-md">
+            <span id="play-icon">⏸</span> <span id="play-label">Pause</span>
+          </button>
+
+          <!-- Gait Cycle Phase Scrubber (0 - 100%) -->
+          <div class="flex items-center gap-2 bg-slate-950/90 px-3 py-1 rounded-xl border border-slate-800 flex-1 min-w-[190px]">
+            <span class="text-[10px] font-mono text-slate-400 whitespace-nowrap">Cycle:</span>
+            <input id="slider-phase" type="range" min="0" max="100" step="1" value="0" oninput="scrubPhase(this.value)" class="w-full" />
+            <span id="val-phase" class="text-[11px] font-mono font-bold text-sky-400 w-24 text-right whitespace-nowrap">0% R-Strike</span>
+          </div>
+
+          <!-- Playback Speed -->
+          <div class="flex items-center gap-2 bg-slate-950/90 px-2.5 py-1 rounded-xl border border-slate-800">
+            <span class="text-[10px] font-mono text-slate-400">Speed</span>
+            <input id="slider-speed" type="range" min="0.1" max="1.5" step="0.1" value="0.7" oninput="updateSpeed(this.value)" class="w-16 sm:w-20" />
+            <span id="val-speed" class="text-xs font-mono font-bold text-emerald-400 w-8 text-right">0.7×</span>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- RIGHT SIDEBAR: JOINT IMPACT TELEMETRY, POSTURE SLIDERS & ANATOMICAL GUIDE -->
+    <aside class="w-full lg:w-96 bg-slate-900 border-t lg:border-t-0 lg:border-l border-slate-800 flex flex-col shrink-0 z-20 lg:max-h-[calc(100vh-57px)] overflow-y-auto">
+      <!-- Inspector Tabs -->
+      <div class="p-3 border-b border-slate-800 sticky top-0 bg-slate-900/95 backdrop-blur z-10">
+        <div class="grid grid-cols-2 gap-1.5 bg-slate-950 p-1 rounded-xl border border-slate-800">
+          <button id="tab-forces-btn" onclick="switchRightTab('forces')" class="py-1.5 px-2 rounded-lg text-xs font-semibold transition bg-slate-800 text-sky-400 border border-slate-700">
+            📊 Joint Loads &amp; Posture
+          </button>
+          <button id="tab-anatomy-btn" onclick="switchRightTab('anatomy')" class="py-1.5 px-2 rounded-lg text-xs font-semibold transition text-slate-400 hover:text-slate-200">
+            🧬 Form &amp; Sex Biomechanics
+          </button>
+        </div>
+      </div>
+
+      <!-- TAB 1: LIVE JOINT FORCES & POSTURE ADJUSTMENTS -->
+      <div id="right-panel-forces" class="p-4 flex flex-col gap-4">
+
+        <!-- Live Joint Impact Telemetry Cards -->
+        <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-3">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[10px] font-mono uppercase tracking-wider text-slate-400">Live Joint Reaction &amp; Impact Forces</span>
+            <span id="telemetry-stance-badge" class="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">STANCE PHASE</span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div class="bg-slate-900 border border-slate-800 rounded-lg p-2">
+              <div class="text-[10px] text-slate-400">Ankle / Achilles Load</div>
+              <div id="tel-ankle" class="text-sm font-mono font-bold text-red-400">4.2× BW (3,090 N)</div>
+            </div>
+            <div class="bg-slate-900 border border-slate-800 rounded-lg p-2">
+              <div class="text-[10px] text-slate-400">Knee (Patellofemoral)</div>
+              <div id="tel-knee" class="text-sm font-mono font-bold text-amber-400">3.8× BW (2,795 N)</div>
+            </div>
+            <div class="bg-slate-900 border border-slate-800 rounded-lg p-2">
+              <div class="text-[10px] text-slate-400">Hip Joint Reaction</div>
+              <div id="tel-hip" class="text-sm font-mono font-bold text-sky-400">3.4× BW (2,501 N)</div>
+            </div>
+            <div class="bg-slate-900 border border-slate-800 rounded-lg p-2">
+              <div class="text-[10px] text-slate-400">Lumbar Spine (L4–L5)</div>
+              <div id="tel-spine" class="text-sm font-mono font-bold text-purple-400">2.9× BW (2,133 N)</div>
+            </div>
+            <div class="bg-slate-900 border border-slate-800 rounded-lg p-2">
+              <div class="text-[10px] text-slate-400">Braking Shear Force</div>
+              <div id="tel-brake" class="text-sm font-mono font-bold text-rose-300">-0.35× BW (-257 N)</div>
+            </div>
+            <div class="bg-slate-900 border border-slate-800 rounded-lg p-2">
+              <div class="text-[10px] text-slate-400">Propulsive Thrust</div>
+              <div id="tel-prop" class="text-sm font-mono font-bold text-emerald-300">+0.42× BW (+309 N)</div>
+            </div>
+          </div>
+          <div id="tel-sex-compare" class="mt-2 pt-2 border-t border-slate-800/80 text-[11px] text-slate-400 flex items-center justify-between font-mono">
+            <span>♂ 75 kg vs ♀ 62 kg</span>
+            <span id="tel-q-note" class="text-pink-400">♀ Q-Angle +12% Knee Stress</span>
+          </div>
+        </div>
+
+        <!-- Skin Opacity Fine-Tune Slider -->
+        <div class="bg-slate-950/60 border border-slate-800 rounded-xl p-3 space-y-2">
+          <div class="flex justify-between text-xs">
+            <label class="text-slate-300 font-medium">Skin Coverage Opacity</label>
+            <span id="val-skin-opacity" class="font-mono font-bold text-amber-400">42% (X-Ray)</span>
+          </div>
+          <input id="slider-skin-opacity" type="range" min="0" max="100" step="2" value="42" oninput="setSkinOpacity(this.value)" class="w-full" />
+        </div>
+
+        <!-- Interactive Posture & Kinematics Sliders -->
+        <div class="bg-slate-950/60 border border-slate-800 rounded-xl p-3.5 space-y-3.5">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-300">Posture &amp; Strike Adjustments</h3>
+            <button onclick="resetCurrentGait()" class="text-[11px] text-sky-400 hover:underline">Optimal Reset</button>
+          </div>
+
+          <!-- Forward Trunk Lean -->
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <label class="text-slate-300 font-medium">Forward Trunk Lean</label>
+              <span id="val-lean" class="font-mono font-bold text-sky-400">7°</span>
+            </div>
+            <input id="slider-lean" type="range" min="-5" max="28" step="1" value="7" oninput="onPostureChange()" class="w-full" />
+            <p class="text-[10px] text-slate-500 mt-0.5">Higher forward lean shifts load from knee extensors to hip/glutes &amp; increases propulsion.</p>
+          </div>
+
+          <!-- Cadence (SPM) -->
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <label class="text-slate-300 font-medium">Step Cadence (SPM)</label>
+              <span id="val-cadence" class="font-mono font-bold text-emerald-400">178 spm</span>
+            </div>
+            <input id="slider-cadence" type="range" min="100" max="230" step="2" value="178" oninput="onPostureChange()" class="w-full" />
+            <p class="text-[10px] text-slate-500 mt-0.5">+10% cadence reduces vertical oscillation and lowers knee impact shock by ~14%.</p>
+          </div>
+
+          <!-- Foot Strike Pattern -->
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <label class="text-slate-300 font-medium">Foot Strike Pattern</label>
+              <span id="val-strike" class="font-mono font-bold text-amber-400">Midfoot (0%)</span>
+            </div>
+            <input id="slider-strike" type="range" min="-100" max="100" step="10" value="0" oninput="onPostureChange()" class="w-full" />
+            <div class="flex justify-between text-[10px] font-mono text-slate-500 mt-0.5">
+              <span>Heel Strike (-100)</span>
+              <span>Midfoot (0)</span>
+              <span>Forefoot (+100)</span>
+            </div>
+          </div>
+
+          <!-- Knee Drive / Stride Amplitude -->
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <label class="text-slate-300 font-medium">Knee Drive &amp; Stride Amp</label>
+              <span id="val-stride" class="font-mono font-bold text-purple-400">100%</span>
+            </div>
+            <input id="slider-stride" type="range" min="60" max="140" step="5" value="100" oninput="onPostureChange()" class="w-full" />
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: COMPARATIVE BIOMECHANICS (10KM VS SPRINT, MALE VS FEMALE, INCLINES) -->
+      <div id="right-panel-anatomy" class="hidden p-4 flex flex-col gap-3.5 text-xs text-slate-300 leading-relaxed">
+        <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3.5">
+          <h3 class="font-mono uppercase text-[11px] text-sky-400 mb-1">10 km Distance vs. 100–200m Sprint Optimal Form</h3>
+          <ul class="space-y-2 list-disc pl-4">
+            <li><strong class="text-white">10 km Endurance (4.5–5.5 m/s):</strong> Economical midfoot strike directly under the Center of Mass (CoM), compact ~85° elbow flexion, modest knee lift, and high cadence (175–182 spm) to minimize vertical energy waste and braking impulse.</li>
+            <li><strong class="text-white">100–200m Sprint (9.0–11.5 m/s):</strong> Aggressive 18°–25° forward trunk lean during acceleration, pure forefoot/ball-of-foot strike with stiff ankle plantarflexion, explosive thigh knee-drive (hip flexion ~85°), and violent counterbalance arm swing generating up to 4.5–5.5× BW vertical GRF.</li>
+          </ul>
+        </div>
+
+        <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3.5">
+          <h3 class="font-mono uppercase text-[11px] text-amber-400 mb-1">Male vs. Female Structural Biomechanics</h3>
+          <ul class="space-y-2 list-disc pl-4">
+            <li><strong class="text-white">Pelvic Width &amp; Q-Angle:</strong> Females typically exhibit a wider gynecoid pelvic inlet relative to femur length, increasing the quadriceps femoris angle (Q-angle: ~15°–17° vs. ~11°–13° in males). This raises lateral patellofemoral joint stress and dynamic knee valgus demand during stance.</li>
+            <li><strong class="text-white">Center of Mass &amp; Shoulder-Hip Ratio:</strong> Males carry higher upper-body shoulder/thoracic mass (~1–2% higher CoM height), requiring broader counter-rotational shoulder torque; females exhibit slightly higher cadence for a given running velocity.</li>
+          </ul>
+        </div>
+
+        <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3.5">
+          <h3 class="font-mono uppercase text-[11px] text-red-400 mb-1">Flat vs. Downhill vs. Uphill Force Shifts</h3>
+          <ul class="space-y-2 list-disc pl-4">
+            <li><strong class="text-white">Downhill Running (-10°):</strong> Braking shear force spikes by +40–65%. Eccentric quadriceps contraction absorbs gravitational potential energy, increasing patellofemoral knee joint stress and tibial shock peaks.</li>
+            <li><strong class="text-white">Uphill Running (+12°):</strong> Braking force drops nearly to zero while propulsive shear surges. Runners naturally shift to a forefoot strike, increase forward trunk lean, and load the Achilles tendon, gastrocnemius-soleus complex, and gluteus maximus.</li>
+          </ul>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- THREE.JS BIOMECHANICS & SKELETAL KINEMATICS ENGINE -->
+  <script>
+    // =========================================================================
+    // 1. LOCOMOTION & OPTIMAL GAIT MODE PROFILES
+    // =========================================================================
+    const GAIT_MODES = [
+      {
+        id: 'walk',
+        name: 'Brisk Walking',
+        badge: 'WALKING • DOUBLE SUPPORT',
+        speedMps: 1.5,
+        baseGrfBw: 1.25,
+        subtitle: 'Continuous ground contact with alternating heel strike and toe-off, low vertical excursion, and ~1.15–1.35× BW joint loads.',
+        defaults: { lean: 2, cadence: 118, strike: -75, stride: 85 },
+        insight: '<p><strong class="text-white">Pendular Exchange:</strong> Walking alternates kinetic and gravitational potential energy like an inverted pendulum, keeping peak ground reaction forces near 1.2× BW with a brief double-support phase.</p>'
+      },
+      {
+        id: 'jog',
+        name: 'Easy Jogging',
+        badge: 'JOGGING • AEROBIC BASE',
+        speedMps: 3.1,
+        baseGrfBw: 2.15,
+        subtitle: 'Introduction of an aerial flight phase, moderate knee flexion, and ~2.0–2.4× BW vertical ground reaction forces.',
+        defaults: { lean: 5, cadence: 164, strike: -30, stride: 92 },
+        insight: '<p><strong class="text-white">Spring-Mass Bounce:</strong> Elastic tendons (Achilles and patellar) store and return strain energy during each stance phase while a short flight phase separates alternating footfalls.</p>'
+      },
+      {
+        id: 'run_10k',
+        name: '10 km Distance Run',
+        badge: 'LONG DISTANCE • 10 KM',
+        speedMps: 4.8,
+        baseGrfBw: 2.75,
+        subtitle: 'Optimal endurance posture: midfoot landing beneath center of mass, ~178 spm cadence, and 7° forward trunk lean.',
+        defaults: { lean: 7, cadence: 178, strike: 0, stride: 100 },
+        insight: '<p><strong class="text-white">10 km Economy:</strong> Landing closer to the Center of Mass with a midfoot strike limits braking impulse and spares patellofemoral and tibial bending stress across sustained mileage.</p>'
+      },
+      {
+        id: 'sprint_200',
+        name: '100–200m Sprint',
+        badge: 'SHORT DISTANCE • 100–200M',
+        speedMps: 10.2,
+        baseGrfBw: 4.35,
+        subtitle: 'Explosive short-distance mechanics: aggressive forward lean, forefoot strike, high knee drive, and 4×+ BW joint forces.',
+        defaults: { lean: 19, cadence: 214, strike: 90, stride: 130 },
+        insight: '<p><strong class="text-white">Sprint Power &amp; Impulse:</strong> High-velocity forefoot ground contact demands rapid hip extension, strong knee flexion in swing, and high Achilles/knee reaction forces over brief stance times.</p>'
+      }
+    ];
+
+    // =========================================================================
+    // 2. APPLICATION STATE & PHENOTYPE DEFINITIONS
+    // =========================================================================
+    const PHENOTYPES = {
+      european: {
+        label: 'Caucasian - European',
+        skinHex: 0xe6b89c,
+        subsurfaceHex: 0xd98a73,
+        roughness: 0.46,
+        hairHex: 0x4a3525,
+        irisHex: 0x3b6e8c,
+        maleApparel: 0x1e3a8a,
+        femaleApparel: 0x0f766e
+      },
+      african: {
+        label: 'African',
+        skinHex: 0x4b2e1e,
+        subsurfaceHex: 0x3a1f14,
+        roughness: 0.38,
+        hairHex: 0x111113,
+        irisHex: 0x1f140d,
+        maleApparel: 0xb45309,
+        femaleApparel: 0xbe123c
+      },
+      asian: {
+        label: 'Asian',
+        skinHex: 0xd9a87e,
+        subsurfaceHex: 0xc48b63,
+        roughness: 0.42,
+        hairHex: 0x161618,
+        irisHex: 0x261a12,
+        maleApparel: 0x0369a1,
+        femaleApparel: 0x7e22ce
+      }
+    };
+
+    let state = {
+      subjectMode: 'both', // 'both', 'male', 'female'
+      phenotype: 'european', // default: Caucasian - European
+      viewLayer: 'xray', // 'external' (100% skin), 'xray' (42% skin), 'skeleton' (0% skin)
+      skinOpacity: 0.42,
+      gaitId: 'run_10k',
+      slopeDeg: 0,
+      playing: true,
+      playbackSpeed: 0.7,
+      phase: 0, // 0 to 2*PI
+      posture: { lean: 7, cadence: 178, strike: 0, stride: 100 },
+      overlays: { vectors: true, hotspots: true, labels: true }
+    };
+
+    // =========================================================================
+    // 3. THREE.JS SCENE, MATERIALS & DUAL ANATOMICAL HUMAN RIG BUILDER
+    // =========================================================================
+    let scene, camera, renderer, controls;
+    let worldSlopeGroup, treadmillGrid, directionChevrons = [];
+    let runners = []; // Array of { sex, root, joints, boneMeshes, skinMeshes, hotspotMeshes, materials }
+    let vectorGroup;
+
+    const container = document.getElementById('canvas-container');
+    const calloutLayer = document.getElementById('callout-layer');
+
+    function createSubjectMaterials(sex) {
+      const pheno = PHENOTYPES[state.phenotype];
+      const skinMat = new THREE.MeshPhysicalMaterial({
+        color: pheno.skinHex,
+        emissive: pheno.subsurfaceHex,
+        emissiveIntensity: 0.08,
+        roughness: pheno.roughness,
+        metalness: 0.02,
+        clearcoat: 0.14,
+        clearcoatRoughness: 0.55,
+        transparent: true,
+        opacity: state.skinOpacity,
+        depthWrite: state.skinOpacity >= 0.95,
+        side: THREE.FrontSide
+      });
+
+      const hairMat = new THREE.MeshStandardMaterial({
+        color: pheno.hairHex,
+        roughness: 0.75,
+        metalness: 0.05,
+        transparent: true,
+        opacity: state.skinOpacity,
+        depthWrite: state.skinOpacity >= 0.95
+      });
+
+      const apparelMat = new THREE.MeshStandardMaterial({
+        color: sex === 'male' ? pheno.maleApparel : pheno.femaleApparel,
+        roughness: 0.65,
+        metalness: 0.08,
+        transparent: true,
+        opacity: state.skinOpacity,
+        depthWrite: state.skinOpacity >= 0.95
+      });
+
+      const boneMat = new THREE.MeshStandardMaterial({
+        color: 0xf4f1ea,
+        roughness: 0.36,
+        metalness: 0.06
+      });
+
+      const cartilageMat = new THREE.MeshStandardMaterial({
+        color: 0x38bdf8,
+        roughness: 0.25,
+        metalness: 0.2,
+        emissive: 0x0284c7,
+        emissiveIntensity: 0.32
+      });
+
+      return { skinMat, hairMat, apparelMat, boneMat, cartilageMat };
+    }
+
+    function initThree() {
+      scene = new THREE.Scene();
+
+      const w = container.clientWidth;
+      const h = container.clientHeight;
+      camera = new THREE.PerspectiveCamera(40, w / h, 0.1, 100);
+      // 3/4 Front-Right Camera so runners clearly advance toward the viewer (+Z)
+      camera.position.set(2.85, 1.45, 3.25);
+
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+      renderer.setSize(w, h);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.12;
+      container.insertBefore(renderer.domElement, calloutLayer);
+
+      controls = new THREE.OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.06;
+      controls.minDistance = 1.1;
+      controls.maxDistance = 11;
+      controls.target.set(0, 1.02, 0.1);
+
+      // High-Realism 3-Point Studio + Rim Lighting
+      scene.add(new THREE.AmbientLight(0xbcd0e8, 0.65));
+
+      const keyLight = new THREE.DirectionalLight(0xfff7ed, 1.35);
+      keyLight.position.set(3.5, 6.5, 5.5);
+      keyLight.castShadow = true;
+      keyLight.shadow.mapSize.width = 1024;
+      keyLight.shadow.mapSize.height = 1024;
+      scene.add(keyLight);
+
+      const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.72);
+      rimLight.position.set(-4.5, 4.2, -4.5);
+      scene.add(rimLight);
+
+      const fillLight = new THREE.DirectionalLight(0xfde68a, 0.35);
+      fillLight.position.set(-2.5, 1.5, 4.0);
+      scene.add(fillLight);
+
+      // Sloped Terrain & Treadmill Platform Group
+      worldSlopeGroup = new THREE.Group();
+      scene.add(worldSlopeGroup);
+
+      const trackBase = new THREE.Mesh(
+        new THREE.BoxGeometry(2.8, 0.14, 7.2),
+        new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.82, metalness: 0.18 })
+      );
+      trackBase.position.y = -0.07;
+      trackBase.receiveShadow = true;
+      worldSlopeGroup.add(trackBase);
+
+      // Center Lane Divider & Moving Ground Grid
+      treadmillGrid = new THREE.GridHelper(7.2, 27, 0x38bdf8, 0x1e293b);
+      treadmillGrid.scale.x = 0.38;
+      treadmillGrid.position.y = 0.004;
+      worldSlopeGroup.add(treadmillGrid);
+
+      // Forward Direction Chevrons (+Z) embedded on the treadmill surface
+      directionChevrons = [];
+      const chevMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.45 });
+      for (let i = -3; i <= 3; i++) {
+        const chevGroup = new THREE.Group();
+        const wingL = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.006, 0.045), chevMat);
+        wingL.position.set(-0.09, 0.006, 0);
+        wingL.rotation.y = 0.55;
+        const wingR = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.006, 0.045), chevMat);
+        wingR.position.set(0.09, 0.006, 0);
+        wingR.rotation.y = -0.55;
+        chevGroup.add(wingL, wingR);
+        chevGroup.position.set(0, 0, i * 1.0);
+        worldSlopeGroup.add(chevGroup);
+        directionChevrons.push(chevGroup);
+      }
+
+      vectorGroup = new THREE.Group();
+      scene.add(vectorGroup);
+
+      rebuildAllRunners();
+      window.addEventListener('resize', onWindowResize);
+    }
+
+    function onWindowResize() {
+      const w = container.clientWidth;
+      const h = container.clientHeight;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+    }
+
+    // Helper: Build Sculpted Organic Limb Segment (Bone + Continuous Joint-Bridging Skin Envelope)
+    function addAnatomicalLimb(rig, parentGroup, length, boneRTop, boneRBot, skinRTop, skinRBot, options = {}) {
+      const { doubleBone = false, useApparel = false } = options;
+      const midY = -length / 2;
+      const { boneMat, skinMat, apparelMat } = rig.materials;
+
+      // Internal Skeletal Bone(s)
+      if (doubleBone) {
+        const mainBone = new THREE.Mesh(new THREE.CylinderGeometry(boneRTop, boneRBot, length, 14), boneMat);
+        mainBone.position.set(0, midY, 0.011);
+        const auxBone = new THREE.Mesh(new THREE.CylinderGeometry(boneRTop * 0.54, boneRBot * 0.54, length * 0.95, 12), boneMat);
+        auxBone.position.set(0.015, midY, -0.013);
+        parentGroup.add(mainBone, auxBone);
+        rig.boneMeshes.push(mainBone, auxBone);
+      } else {
+        const bone = new THREE.Mesh(new THREE.CylinderGeometry(boneRTop, boneRBot, length, 16), boneMat);
+        bone.position.y = midY;
+        parentGroup.add(bone);
+        rig.boneMeshes.push(bone);
+      }
+
+      // Continuous Sculpted Outer Skin / Muscle Envelope (overlaps joints smoothly with capsule caps)
+      const mat = useApparel ? apparelMat : skinMat;
+      const limbShaft = new THREE.Mesh(new THREE.CylinderGeometry(skinRTop, skinRBot, length * 1.04, 24), mat);
+      limbShaft.position.y = midY;
+      limbShaft.castShadow = true;
+      parentGroup.add(limbShaft);
+      rig.skinMeshes.push(limbShaft);
+
+      // Seamless Spherical Joint Caps at Proximal and Distal Ends so there are no gaps during flexion
+      const capTop = new THREE.Mesh(new THREE.SphereGeometry(skinRTop * 0.98, 20, 16), mat);
+      capTop.position.y = 0;
+      const capBot = new THREE.Mesh(new THREE.SphereGeometry(skinRBot * 0.98, 20, 16), skinMat);
+      capBot.position.y = -length;
+      parentGroup.add(capTop, capBot);
+      rig.skinMeshes.push(capTop, capBot);
+    }
+
+    // Helper: Add Articulating Skeletal Joint + Stress Hotspot Sphere
+    function addSkeletalJoint(rig, parentGroup, radius, hotspotKey = null) {
+      const sphere = new THREE.Mesh(new THREE.SphereGeometry(radius, 18, 18), rig.materials.cartilageMat);
+      parentGroup.add(sphere);
+      rig.boneMeshes.push(sphere);
+
+      if (hotspotKey) {
+        const hs = new THREE.Mesh(
+          new THREE.SphereGeometry(radius * 1.55, 16, 16),
+          new THREE.MeshBasicMaterial({ color: 0xef4444, transparent: true, opacity: 0.85 })
+        );
+        parentGroup.add(hs);
+        rig.hotspotMeshes[hotspotKey] = hs;
+      }
+    }
+
+    // Build Complete Male or Female Anatomical Rig (Skeleton + Full Continuous Realistic Skin)
+    function buildSingleRunner(sex, xOffset) {
+      const isMale = sex === 'male';
+      const materials = createSubjectMaterials(sex);
+      const rig = {
+        sex,
+        root: new THREE.Group(),
+        joints: {},
+        boneMeshes: [],
+        skinMeshes: [],
+        hotspotMeshes: {},
+        materials
+      };
+
+      const scaleH = isMale ? 1.02 : 0.94;
+      const hipHalfW = isMale ? 0.104 : 0.132;
+      const shoulderHalfW = isMale ? 0.215 : 0.172;
+      const muscleMult = isMale ? 1.12 : 0.95;
+
+      rig.root.scale.setScalar(scaleH);
+      rig.root.position.set(xOffset, 0, 0);
+      worldSlopeGroup.add(rig.root);
+
+      // 1. PELVIS / CENTER OF MASS ROOT
+      const pelvis = new THREE.Group();
+      pelvis.position.set(0, 0.95, 0);
+      rig.root.add(pelvis);
+      rig.joints.pelvis = pelvis;
+
+      // Skeletal Pelvic Girdle (Iliac Wings + Sacrum)
+      const pelvisBone = new THREE.Mesh(new THREE.TorusGeometry(hipHalfW * 0.95, 0.032, 12, 24, Math.PI * 1.3), materials.boneMat);
+      pelvisBone.rotation.x = Math.PI / 2 + 0.25;
+      pelvisBone.rotation.z = -Math.PI * 0.15;
+      pelvis.add(pelvisBone);
+      rig.boneMeshes.push(pelvisBone);
+
+      // External Pelvis / Compression Shorts Envelope
+      const pelvisSkin = new THREE.Mesh(
+        new THREE.CylinderGeometry(hipHalfW * 1.24, hipHalfW * 1.34, 0.21, 24),
+        materials.apparelMat
+      );
+      pelvisSkin.scale.set(1.06, 1.0, 0.84);
+      pelvis.add(pelvisSkin);
+      rig.skinMeshes.push(pelvisSkin);
+
+      // Gluteus Contour Hemispheres
+      [-1, 1].forEach(s => {
+        const glute = new THREE.Mesh(new THREE.SphereGeometry(hipHalfW * 0.72, 18, 16), materials.apparelMat);
+        glute.position.set(s * hipHalfW * 0.56, -0.02, -0.045);
+        pelvis.add(glute);
+        rig.skinMeshes.push(glute);
+      });
+
+      // 2. LUMBAR SPINE (L4-L5) & THORACIC TORSO
+      const lumbar = new THREE.Group();
+      lumbar.position.set(0, 0.08, 0);
+      pelvis.add(lumbar);
+      rig.joints.lumbar = lumbar;
+      addSkeletalJoint(rig, lumbar, 0.038, 'lumbar');
+
+      // Vertebral Column & Ribcage
+      for (let v = 0; v < 10; v++) {
+        const vert = new THREE.Mesh(new THREE.CylinderGeometry(0.023, 0.025, 0.036, 12), materials.boneMat);
+        vert.position.set(0, 0.04 + v * 0.044, -0.015 + Math.sin(v * 0.4) * 0.012);
+        lumbar.add(vert);
+        rig.boneMeshes.push(vert);
+      }
+      for (let r = 0; r < 6; r++) {
+        const ribR = (0.108 + Math.sin((r / 5) * Math.PI) * 0.045) * (isMale ? 1.06 : 0.93);
+        const rib = new THREE.Mesh(new THREE.TorusGeometry(ribR, 0.011, 8, 24), materials.boneMat);
+        rib.rotation.x = Math.PI / 2;
+        rib.position.set(0, 0.21 + r * 0.042, 0.015);
+        lumbar.add(rib);
+        rig.boneMeshes.push(rib);
+      }
+
+      // Clavicles (Collarbones)
+      [-1, 1].forEach(s => {
+        const clav = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.014, shoulderHalfW * 0.92, 10), materials.boneMat);
+        clav.rotation.z = Math.PI / 2 - s * 0.08;
+        clav.position.set(s * shoulderHalfW * 0.48, 0.46, 0.055);
+        lumbar.add(clav);
+        rig.boneMeshes.push(clav);
+      });
+
+      // Continuous Abdomen + Chest / Athletic Singlet Skin Envelope
+      const waistR = isMale ? hipHalfW * 1.15 : hipHalfW * 0.94;
+      const chestR = isMale ? shoulderHalfW * 0.92 : shoulderHalfW * 0.88;
+
+      const abdomenSkin = new THREE.Mesh(new THREE.CylinderGeometry(waistR, hipHalfW * 1.22, 0.22, 24), materials.skinMat);
+      abdomenSkin.scale.set(1.04, 1.0, 0.78);
+      abdomenSkin.position.set(0, 0.11, 0.01);
+      lumbar.add(abdomenSkin);
+      rig.skinMeshes.push(abdomenSkin);
+
+      const chestSkin = new THREE.Mesh(new THREE.CylinderGeometry(chestR, waistR, 0.29, 24), materials.apparelMat);
+      chestSkin.scale.set(1.06, 1.0, 0.8);
+      chestSkin.position.set(0, 0.35, 0.015);
+      lumbar.add(chestSkin);
+      rig.skinMeshes.push(chestSkin);
+
+      // Shoulder Trapezius / Deltoid Bridge
+      const shoulderCap = new THREE.Mesh(new THREE.CylinderGeometry(shoulderHalfW * 0.96, chestR, 0.09, 24), materials.skinMat);
+      shoulderCap.scale.set(1.04, 1.0, 0.72);
+      shoulderCap.position.set(0, 0.48, 0.005);
+      lumbar.add(shoulderCap);
+      rig.skinMeshes.push(shoulderCap);
+
+      // Female Bust / Male Pectoral Anatomical Contours
+      if (!isMale) {
+        [-1, 1].forEach(s => {
+          const bust = new THREE.Mesh(new THREE.SphereGeometry(0.068, 18, 16), materials.apparelMat);
+          bust.scale.set(0.95, 0.92, 0.88);
+          bust.position.set(s * 0.068, 0.34, 0.098);
+          lumbar.add(bust);
+          rig.skinMeshes.push(bust);
+        });
+      } else {
+        [-1, 1].forEach(s => {
+          const pec = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.09, 0.045), materials.apparelMat);
+          pec.position.set(s * 0.078, 0.36, 0.105);
+          lumbar.add(pec);
+          rig.skinMeshes.push(pec);
+        });
+      }
+
+      // 3. NECK, CRANIUM & FULL REALISTIC HEAD / FACE / HAIR
+      const neck = new THREE.Group();
+      neck.position.set(0, 0.5, 0);
+      lumbar.add(neck);
+      rig.joints.neck = neck;
+
+      // Cervical Spine + Neck Skin Cylinder
+      const neckSkin = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.062, 0.11, 20), materials.skinMat);
+      neckSkin.position.set(0, 0.045, 0.005);
+      neck.add(neckSkin);
+      rig.skinMeshes.push(neckSkin);
+
+      // Skeletal Skull (Cranium + Jaw)
+      const skull = new THREE.Mesh(new THREE.SphereGeometry(0.098, 22, 22), materials.boneMat);
+      skull.scale.set(0.86, 1.1, 1.02);
+      skull.position.set(0, 0.165, 0.012);
+      neck.add(skull);
+      rig.boneMeshes.push(skull);
+
+      const jawBone = new THREE.Mesh(new THREE.BoxGeometry(0.088, 0.055, 0.09), materials.boneMat);
+      jawBone.position.set(0, 0.095, 0.036);
+      neck.add(jawBone);
+      rig.boneMeshes.push(jawBone);
+
+      // Full External Head Skin Envelope
+      const headGroup = new THREE.Group();
+      headGroup.position.set(0, 0.165, 0.015);
+      neck.add(headGroup);
+
+      const headSkin = new THREE.Mesh(new THREE.SphereGeometry(0.114, 26, 26), materials.skinMat);
+      headSkin.scale.set(isMale ? 0.91 : 0.87, 1.15, 1.04);
+      headGroup.add(headSkin);
+      rig.skinMeshes.push(headSkin);
+
+      // Nose Bridge, Eyes, Ears & Hair Cap
+      const nose = new THREE.Mesh(new THREE.ConeGeometry(0.016, 0.042, 12), materials.skinMat);
+      nose.rotation.x = Math.PI / 2 - 0.25;
+      nose.position.set(0, -0.008, 0.118);
+      headGroup.add(nose);
+      rig.skinMeshes.push(nose);
+
+      [-1, 1].forEach(s => {
+        const ear = new THREE.Mesh(new THREE.SphereGeometry(0.022, 12, 12), materials.skinMat);
+        ear.scale.set(0.45, 1.2, 0.8);
+        ear.position.set(s * 0.102, -0.005, 0.0);
+        headGroup.add(ear);
+        rig.skinMeshes.push(ear);
+
+        const eyeWhite = new THREE.Mesh(
+          new THREE.SphereGeometry(0.015, 12, 12),
+          new THREE.MeshBasicMaterial({ color: 0xf8fafc, transparent: true, opacity: state.skinOpacity })
+        );
+        eyeWhite.position.set(s * 0.036, 0.018, 0.102);
+        headGroup.add(eyeWhite);
+        rig.skinMeshes.push(eyeWhite);
+      });
+
+      // Scalp Hair + Female Athletic Ponytail
+      const hairCap = new THREE.Mesh(
+        new THREE.SphereGeometry(0.118, 24, 20, 0, Math.PI * 2, 0, Math.PI * 0.58),
+        materials.hairMat
+      );
+      hairCap.scale.set(isMale ? 0.92 : 0.89, 1.15, 1.06);
+      hairCap.rotation.x = -0.22;
+      hairCap.position.set(0, 0.008, -0.006);
+      headGroup.add(hairCap);
+      rig.skinMeshes.push(hairCap);
+
+      if (!isMale) {
+        const ponytail = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.034, 0.19, 14), materials.hairMat);
+        ponytail.position.set(0, -0.03, -0.135);
+        ponytail.rotation.x = 0.42;
+        headGroup.add(ponytail);
+        rig.skinMeshes.push(ponytail);
+      }
+
+      // 4. LEFT & RIGHT ARMS (FULL SKIN + BONES + HANDS)
+      ['L', 'R'].forEach(side => {
+        const sign = side === 'R' ? 1 : -1;
+        const shoulder = new THREE.Group();
+        shoulder.position.set(sign * shoulderHalfW, 0.45, 0);
+        lumbar.add(shoulder);
+        rig.joints[`shoulder${side}`] = shoulder;
+        addSkeletalJoint(rig, shoulder, 0.035);
+
+        // Upper Arm (Humerus + Bicep/Tricep Skin)
+        addAnatomicalLimb(rig, shoulder, 0.285, 0.021, 0.018, 0.052 * muscleMult, 0.042 * muscleMult);
+
+        const elbow = new THREE.Group();
+        elbow.position.set(0, -0.285, 0);
+        shoulder.add(elbow);
+        rig.joints[`elbow${side}`] = elbow;
+        addSkeletalJoint(rig, elbow, 0.027);
+
+        // Forearm (Radius/Ulna + Full Skin)
+        addAnatomicalLimb(rig, elbow, 0.245, 0.017, 0.014, 0.041 * muscleMult, 0.028 * muscleMult, { doubleBone: true });
+
+        // Wrist & Sculpted Hand
+        const wrist = new THREE.Group();
+        wrist.position.set(0, -0.245, 0);
+        elbow.add(wrist);
+
+        const palmSkin = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.088, 0.068), materials.skinMat);
+        palmSkin.position.set(0, -0.042, 0.008);
+        wrist.add(palmSkin);
+        rig.skinMeshes.push(palmSkin);
+
+        const handBones = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.075, 0.052), materials.boneMat);
+        handBones.position.copy(palmSkin.position);
+        wrist.add(handBones);
+        rig.boneMeshes.push(handBones);
+      });
+
+      // 5. LEFT & RIGHT LEGS (FULL SKIN + BONES + RUNNING SHOES)
+      const qValgusAngle = isMale ? 0.032 : 0.082; // Realistic female pelvic Q-angle
+
+      ['L', 'R'].forEach(side => {
+        const sign = side === 'R' ? 1 : -1;
+        const hip = new THREE.Group();
+        hip.position.set(sign * hipHalfW, -0.02, 0);
+        pelvis.add(hip);
+        rig.joints[`hip${side}`] = hip;
+        addSkeletalJoint(rig, hip, 0.042, `hip${side}`);
+
+        const femurFrame = new THREE.Group();
+        femurFrame.rotation.z = -sign * qValgusAngle;
+        hip.add(femurFrame);
+
+        // Thigh (Femur + Quadriceps/Hamstring Skin Envelope)
+        const femurLen = 0.43;
+        addAnatomicalLimb(rig, femurFrame, femurLen, 0.028, 0.025, 0.082 * muscleMult, 0.057 * muscleMult);
+
+        // Knee Joint
+        const knee = new THREE.Group();
+        knee.position.set(0, -femurLen, 0);
+        knee.rotation.z = sign * qValgusAngle;
+        femurFrame.add(knee);
+        rig.joints[`knee${side}`] = knee;
+        addSkeletalJoint(rig, knee, 0.038, `knee${side}`);
+
+        // Patella (Kneecap)
+        const patella = new THREE.Mesh(new THREE.SphereGeometry(0.022, 12, 12), materials.boneMat);
+        patella.position.set(0, 0, 0.042);
+        knee.add(patella);
+        rig.boneMeshes.push(patella);
+
+        // Lower Leg (Tibia/Fibula + Gastrocnemius Calf Skin Envelope)
+        const tibiaLen = 0.41;
+        addAnatomicalLimb(rig, knee, tibiaLen, 0.024, 0.019, 0.058 * muscleMult, 0.036 * muscleMult, { doubleBone: true });
+
+        // Ankle Joint & Foot Complex (Pointing Forward along +Z)
+        const ankle = new THREE.Group();
+        ankle.position.set(0, -tibiaLen, 0);
+        knee.add(ankle);
+        rig.joints[`ankle${side}`] = ankle;
+        addSkeletalJoint(rig, ankle, 0.03, `ankle${side}`);
+
+        // Skeletal Tarsals & Metatarsals
+        const footBone = new THREE.Mesh(new THREE.BoxGeometry(0.062, 0.032, 0.21), materials.boneMat);
+        footBone.position.set(0, -0.032, 0.065);
+        ankle.add(footBone);
+        rig.boneMeshes.push(footBone);
+
+        // External Running Shoe & Ankle Sock Envelope
+        const shoeMesh = new THREE.Mesh(new THREE.BoxGeometry(0.086, 0.052, 0.245), materials.apparelMat);
+        shoeMesh.position.set(0, -0.034, 0.068);
+        ankle.add(shoeMesh);
+        rig.skinMeshes.push(shoeMesh);
+
+        const soleMesh = new THREE.Mesh(
+          new THREE.BoxGeometry(0.09, 0.018, 0.25),
+          new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.6, transparent: true, opacity: state.skinOpacity })
+        );
+        soleMesh.position.set(0, -0.058, 0.068);
+        ankle.add(soleMesh);
+        rig.skinMeshes.push(soleMesh);
+      });
+
+      return rig;
+    }
+
+    function rebuildAllRunners() {
+      runners.forEach(r => worldSlopeGroup.remove(r.root));
+      runners = [];
+
+      if (state.subjectMode === 'both') {
+        // Male on Left (-0.42), Female on Right (+0.42), both facing & running forward (+Z)
+        runners.push(buildSingleRunner('male', -0.42));
+        runners.push(buildSingleRunner('female', 0.42));
+      } else if (state.subjectMode === 'male') {
+        runners.push(buildSingleRunner('male', 0));
+      } else {
+        runners.push(buildSingleRunner('female', 0));
+      }
+
+      applySkinMaterialState();
+    }
+
+    function applySkinMaterialState() {
+      const pheno = PHENOTYPES[state.phenotype];
+      const op = state.skinOpacity;
+
+      runners.forEach(rig => {
+        const { skinMat, hairMat, apparelMat } = rig.materials;
+        skinMat.color.setHex(pheno.skinHex);
+        skinMat.emissive.setHex(pheno.subsurfaceHex);
+        skinMat.roughness = pheno.roughness;
+        hairMat.color.setHex(pheno.hairHex);
+        apparelMat.color.setHex(rig.sex === 'male' ? pheno.maleApparel : pheno.femaleApparel);
+
+        rig.boneMeshes.forEach(m => {
+          m.visible = op < 0.98;
+        });
+
+        rig.skinMeshes.forEach(m => {
+          m.visible = op > 0.02;
+          if (m.material) {
+            m.material.transparent = op < 0.98;
+            m.material.opacity = op;
+            m.material.depthWrite = op >= 0.95;
+          }
+        });
+      });
+    }
+
+    // =========================================================================
+    // 4. CORRECTED FORWARD (+Z) BIOMECHANICAL GAIT KINEMATICS & FORCE SOLVER
+    // =========================================================================
+    function updateKinematicsAndForces(phase) {
+      const mode = GAIT_MODES.find(m => m.id === state.gaitId);
+      const { lean, cadence, strike, stride } = state.posture;
+      const slopeDeg = state.slopeDeg;
+
+      // Tilt ground plane by terrain incline (+slope = running uphill toward +Z)
+      const slopeRad = (slopeDeg * Math.PI) / 180;
+      worldSlopeGroup.rotation.x = -slopeRad;
+
+      const strideScale = stride / 100;
+      const strikeNorm = strike / 100; // -1 (Heel) to +1 (Forefoot)
+      const effLeanDeg = lean + slopeDeg * 0.42;
+      const effLeanRad = (effLeanDeg * Math.PI) / 180;
+
+      const cadenceFactor = 178 / Math.max(100, cadence);
+      const bounceAmp = (mode.id === 'walk' ? 0.022 : 0.046) * cadenceFactor * strideScale;
+      const bounceY = Math.abs(Math.cos(phase)) * bounceAmp;
+
+      // Clear old 3D force arrows
+      while (vectorGroup.children.length) vectorGroup.remove(vectorGroup.children[0]);
+
+      let primaryMetrics = null;
+      let primaryCallouts = null;
+
+      runners.forEach((rig, rIdx) => {
+        const isMale = rig.sex === 'male';
+        const bodyMass = isMale ? 75 : 62;
+        const bwNewtons = bodyMass * 9.81;
+        // Slight natural phase offset between side-by-side runners for visual clarity
+        const pRunner = state.subjectMode === 'both' && rIdx === 1 ? phase + 0.35 : phase;
+
+        // Pelvis & Torso Forward Posture (+rotation.x leans chest forward toward +Z!)
+        rig.joints.pelvis.position.y = 0.94 + bounceY - Math.abs(effLeanRad) * 0.035;
+        rig.joints.pelvis.rotation.y = -Math.sin(pRunner) * 0.08 * strideScale;
+        rig.joints.lumbar.rotation.x = effLeanRad;
+        rig.joints.lumbar.rotation.y = Math.sin(pRunner) * 0.13 * strideScale;
+        rig.joints.neck.rotation.x = -effLeanRad * 0.78;
+
+        const legStates = {};
+        ['R', 'L'].forEach(side => {
+          const p = side === 'R' ? pRunner : pRunner + Math.PI;
+          const sinP = Math.sin(p);
+          const cosP = Math.cos(p);
+
+          // CORRECTED FORWARD GAIT KINEMATICS (Three.js right-handed X-axis):
+          // Negative rotation.x swings thigh FORWARD (+Z).
+          // Positive rotation.x swings thigh BACKWARD (-Z) during ground stance push-off!
+          // Cycle breakdown:
+          //   p in [0 .. PI] (sinP >= 0): STANCE PHASE -> thigh sweeps from front (+Z, cosP=+1) to rear (-Z, cosP=-1)
+          //   p in [PI .. 2PI] (sinP < 0): SWING PHASE -> leg lifts with knee flexion and swings forward (-Z to +Z)
+          const hipAmp = (mode.id === 'walk' ? 0.42 : mode.id === 'sprint_200' ? 1.08 : 0.72) * strideScale;
+          const hipForwardBias = mode.id === 'sprint_200' ? 0.24 : 0.08;
+          const thighForwardAngle = cosP * hipAmp + hipForwardBias + slopeRad * 0.45;
+          rig.joints[`hip${side}`].rotation.x = -thighForwardAngle;
+
+          // Knee Flexion (Positive rotation.x bends lower leg backward at knee):
+          // Peaks during mid-swing (sinP = -1) to clear the ground; slight cushioning bend during mid-stance (sinP = +1)
+          const swingKneeFlex = Math.max(0, -sinP) * (mode.id === 'walk' ? 0.82 : mode.id === 'sprint_200' ? 2.05 : 1.55) * strideScale;
+          const stanceKneeCushion = Math.max(0, sinP) * 0.34;
+          const kneeAngle = swingKneeFlex + stanceKneeCushion;
+          rig.joints[`knee${side}`].rotation.x = kneeAngle;
+
+          // Ankle Angle:
+          // Negative rotation.x = dorsiflexion (toes up for heel strike)
+          // Positive rotation.x = plantarflexion (toes down for forefoot sprint strike & toe-off push!)
+          const baseStrikePlantar = strikeNorm * 0.34;
+          const toeOffPush = Math.max(0, -cosP) * Math.max(0, sinP) * 0.55;
+          const swingClearanceDorsi = Math.max(0, -sinP) * -0.18;
+          rig.joints[`ankle${side}`].rotation.x = baseStrikePlantar + toeOffPush + swingClearanceDorsi;
+
+          // Counter-Rotating Arm Swing (Opposite arm swings forward when leg swings forward):
+          // Right leg forward (cosP > 0) => Right arm backward (+rotation.x) & Left arm forward (-rotation.x)
+          const armAmp = (mode.id === 'walk' ? 0.32 : mode.id === 'sprint_200' ? 1.02 : 0.62) * strideScale;
+          rig.joints[`shoulder${side}`].rotation.x = cosP * armAmp;
+          rig.joints[`elbow${side}`].rotation.x = -(mode.id === 'walk' ? 0.35 : mode.id === 'sprint_200' ? 1.58 : 1.38);
+
+          // Ground Stance Detection (sinP > 0)
+          const inStance = sinP > 0.02;
+          const stanceIntensity = inStance ? Math.sin(Math.min(Math.PI, sinP * Math.PI)) : 0;
+          const worldAnklePos = new THREE.Vector3();
+          rig.joints[`ankle${side}`].getWorldPosition(worldAnklePos);
+          legStates[side] = { inStance, stanceIntensity, worldAnklePos };
+        });
+
+        // Compute Joint Impact Loads (BW)
+        const activeSide = legStates.R.stanceIntensity >= legStates.L.stanceIntensity ? 'R' : 'L';
+        const activeLeg = legStates[activeSide];
+        const stanceFactor = activeLeg.stanceIntensity;
+
+        const cadenceRelief = Math.pow(178 / Math.max(110, cadence), 0.65);
+        const downhillPenalty = slopeDeg < 0 ? 1 + Math.abs(slopeDeg) * 0.032 : 1 - slopeDeg * 0.008;
+        const uphillPenalty = slopeDeg > 0 ? 1 + slopeDeg * 0.025 : 1;
+        const qAnglePenalty = isMale ? 1.0 : 1.12;
+
+        const peakGrfBw = mode.baseGrfBw * cadenceRelief * strideScale * (slopeDeg < 0 ? 1 + Math.abs(slopeDeg) * 0.022 : 1);
+        const liveGrfBw = peakGrfBw * (0.25 + 0.75 * stanceFactor);
+
+        const ankleLoadBw = liveGrfBw * (1.55 + Math.max(0, strikeNorm) * 0.55) * uphillPenalty;
+        const kneeLoadBw = liveGrfBw * (1.45 - strikeNorm * 0.28) * downhillPenalty * qAnglePenalty * (1 - Math.max(0, effLeanDeg) * 0.008);
+        const hipLoadBw = liveGrfBw * (1.28 + Math.max(0, effLeanDeg) * 0.015) * uphillPenalty;
+        const spineLoadBw = (1.15 + liveGrfBw * 0.62) * (1 + Math.abs(effLeanDeg) * 0.018);
+
+        const overstrideBrake = Math.max(0.04, (0.24 - strikeNorm * 0.14) * (slopeDeg < 0 ? 1 + Math.abs(slopeDeg) * 0.06 : Math.max(0.1, 1 - slopeDeg * 0.07)));
+        const propulsiveShear = (0.22 + Math.max(0, effLeanDeg) * 0.014) * (slopeDeg > 0 ? 1 + slopeDeg * 0.055 : Math.max(0.25, 1 - Math.abs(slopeDeg) * 0.03));
+
+        // 3D Force Arrows for Each Runner
+        if (state.overlays.vectors && activeLeg.inStance) {
+          const footOrigin = activeLeg.worldAnklePos.clone();
+          footOrigin.y -= 0.04;
+
+          const vLen = Math.min(1.25, Math.max(0.25, liveGrfBw * 0.3));
+          vectorGroup.add(new THREE.ArrowHelper(new THREE.Vector3(0, 1, 0), footOrigin, vLen, 0x10b981, 0.13, 0.08));
+
+          const netShear = propulsiveShear - overstrideBrake;
+          const shearDir = new THREE.Vector3(0, 0, netShear >= 0 ? 1 : -1);
+          vectorGroup.add(new THREE.ArrowHelper(shearDir, footOrigin, Math.min(0.75, Math.max(0.16, Math.abs(netShear) * 1.35)), 0xf59e0b, 0.11, 0.07));
+
+          const kneePos = new THREE.Vector3();
+          rig.joints[`knee${activeSide}`].getWorldPosition(kneePos);
+          vectorGroup.add(new THREE.ArrowHelper(new THREE.Vector3(0, 0.35, -0.93).normalize(), kneePos, Math.min(0.68, kneeLoadBw * 0.13), 0xef4444, 0.1, 0.06));
+        }
+
+        // Joint Impact Hotspots
+        const pulseHotspot = (key, loadBw) => {
+          const hs = rig.hotspotMeshes[key];
+          if (!hs) return;
+          hs.visible = state.overlays.hotspots && state.skinOpacity < 0.92;
+          hs.scale.setScalar(Math.min(1.65, Math.max(0.65, loadBw * 0.28)));
+          hs.material.color.setHex(loadBw > 4.2 ? 0xef4444 : loadBw > 2.8 ? 0xf59e0b : 0x38bdf8);
+        };
+        pulseHotspot(`ankle${activeSide}`, ankleLoadBw);
+        pulseHotspot(`knee${activeSide}`, kneeLoadBw);
+        pulseHotspot(`hip${activeSide}`, hipLoadBw);
+        pulseHotspot('lumbar', spineLoadBw);
+
+        if (rIdx === 0) {
+          primaryMetrics = {
+            peakGrfBw, ankleLoadBw, kneeLoadBw, hipLoadBw, spineLoadBw,
+            overstrideBrake, propulsiveShear, bwNewtons, activeSide, inStance: activeLeg.inStance
+          };
+          primaryCallouts = { rig, activeSide, ankleLoadBw, kneeLoadBw, hipLoadBw, spineLoadBw };
+        }
+      });
+
+      // Scroll treadmill grid & chevrons BACKWARD (-Z) so runners clearly run FORWARD (+Z)!
+      const gridStep = 7.2 / 27;
+      const backwardOffset = -((phase / (Math.PI * 2)) * 1.6) % gridStep;
+      treadmillGrid.position.z = backwardOffset;
+      directionChevrons.forEach((chev, idx) => {
+        const baseZ = (idx - 3) * 1.0;
+        let zPos = baseZ - ((phase / (Math.PI * 2)) * 2.0) % 1.0;
+        if (zPos < -3.2) zPos += 7.0;
+        chev.position.z = zPos;
+      });
+
+      // Update Telemetry Readouts
+      if (primaryMetrics) {
+        const m = primaryMetrics;
+        document.getElementById('hud-peak-grf').textContent = `Peak GRF: ${m.peakGrfBw.toFixed(2)}× BW`;
+        const phasePct = Math.round(((phase % (Math.PI * 2)) / (Math.PI * 2)) * 100);
+        document.getElementById('slider-phase').value = phasePct;
+        document.getElementById('val-phase').textContent = `${phasePct}% ${m.inStance ? m.activeSide + '-Stance' : 'Flight'}`;
+
+        const stanceBadge = document.getElementById('telemetry-stance-badge');
+        if (m.inStance) {
+          stanceBadge.textContent = `${m.activeSide}-FOOT STANCE`;
+          stanceBadge.className = 'text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30';
+        } else {
+          stanceBadge.textContent = 'AERIAL FLIGHT';
+          stanceBadge.className = 'text-[10px] font-mono px-2 py-0.5 rounded bg-sky-500/15 text-sky-400 border border-sky-500/30';
+        }
+
+        document.getElementById('tel-ankle').textContent = `${m.ankleLoadBw.toFixed(2)}× BW (${Math.round(m.ankleLoadBw * m.bwNewtons)} N)`;
+        document.getElementById('tel-knee').textContent = `${m.kneeLoadBw.toFixed(2)}× BW (${Math.round(m.kneeLoadBw * m.bwNewtons)} N)`;
+        document.getElementById('tel-hip').textContent = `${m.hipLoadBw.toFixed(2)}× BW (${Math.round(m.hipLoadBw * m.bwNewtons)} N)`;
+        document.getElementById('tel-spine').textContent = `${m.spineLoadBw.toFixed(2)}× BW (${Math.round(m.spineLoadBw * m.bwNewtons)} N)`;
+        document.getElementById('tel-brake').textContent = `-${m.overstrideBrake.toFixed(2)}× BW (-${Math.round(m.overstrideBrake * m.bwNewtons)} N)`;
+        document.getElementById('tel-prop').textContent = `+${m.propulsiveShear.toFixed(2)}× BW (+${Math.round(m.propulsiveShear * m.bwNewtons)} N)`;
+      }
+
+      if (primaryCallouts) {
+        updateCalloutPins(primaryCallouts);
+      }
+    }
+
+    // =========================================================================
+    // 5. FLOATING 3D ANATOMICAL & FORCE LABELS
+    // =========================================================================
+    function updateCalloutPins({ rig, activeSide, ankleLoadBw, kneeLoadBw, hipLoadBw, spineLoadBw }) {
+      if (!state.overlays.labels) {
+        calloutLayer.innerHTML = '';
+        return;
+      }
+
+      const targets = [
+        { id: 'lbl-spine', joint: rig.joints.lumbar, title: 'Lumbar Spine (L4–L5)', val: `${spineLoadBw.toFixed(2)}× BW` },
+        { id: 'lbl-hip', joint: rig.joints[`hip${activeSide}`], title: `${rig.sex === 'female' ? 'Pelvis / Q-Angle' : 'Hip Acetabulum'}`, val: `${hipLoadBw.toFixed(2)}× BW` },
+        { id: 'lbl-knee', joint: rig.joints[`knee${activeSide}`], title: 'Patellofemoral Knee', val: `${kneeLoadBw.toFixed(2)}× BW` },
+        { id: 'lbl-ankle', joint: rig.joints[`ankle${activeSide}`], title: 'Ankle / Achilles', val: `${ankleLoadBw.toFixed(2)}× BW` }
+      ];
+
+      const w = container.clientWidth;
+      const h = container.clientHeight;
+
+      targets.forEach(t => {
+        let el = document.getElementById(t.id);
+        if (!el) {
+          el = document.createElement('div');
+          el.id = t.id;
+          el.className = 'callout-pin';
+          calloutLayer.appendChild(el);
+        }
+
+        const worldPos = new THREE.Vector3();
+        t.joint.getWorldPosition(worldPos);
+        const proj = worldPos.project(camera);
+
+        if (proj.z > 1) {
+          el.style.opacity = '0';
+        } else {
+          const x = (proj.x * 0.5 + 0.5) * w;
+          const y = (-proj.y * 0.5 + 0.5) * h;
+          el.style.left = `${x}px`;
+          el.style.top = `${y}px`;
+          el.style.opacity = x < 15 || x > w - 15 || y < 15 || y > h - 15 ? '0' : '1';
+          el.innerHTML = `
+            <div class="flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-sky-400 ring-4 ring-sky-400/20"></span>
+              <div class="callout-badge px-2 py-0.5 rounded-lg">
+                <div class="text-[10px] font-bold text-slate-100 leading-tight">${t.title}</div>
+                <div class="text-[10px] font-mono font-bold text-amber-400 leading-tight">${t.val}</div>
+              </div>
+            </div>
+          `;
+        }
+      });
+    }
+
+    // =========================================================================
+    // 6. UI CONTROLS, SUBJECT/PHENOTYPE SWITCHERS & CAMERA PRESETS
+    // =========================================================================
+    function renderGaitPresets() {
+      const list = document.getElementById('gait-preset-list');
+      list.innerHTML = '';
+      GAIT_MODES.forEach(m => {
+        const active = m.id === state.gaitId;
+        const btn = document.createElement('button');
+        btn.onclick = () => selectGaitMode(m.id);
+        btn.className = `shrink-0 lg:shrink text-left px-3 py-2.5 rounded-xl border transition flex flex-col gap-0.5 min-w-[175px] lg:min-w-0 ${
+          active
+            ? 'bg-sky-500/15 border-sky-400/70 text-white shadow-md'
+            : 'bg-slate-950/60 border-slate-800 text-slate-300 hover:bg-slate-800/70'
+        }`;
+        btn.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold">${m.name}</span>
+            <span class="text-[10px] font-mono text-sky-400">${m.speedMps} m/s</span>
+          </div>
+          <span class="text-[10px] text-slate-400 line-clamp-1">${m.subtitle}</span>
+        `;
+        list.appendChild(btn);
+      });
+    }
+
+    function selectGaitMode(id) {
+      const mode = GAIT_MODES.find(m => m.id === id);
+      if (!mode) return;
+      state.gaitId = id;
+      state.posture = { ...mode.defaults };
+
+      document.getElementById('hud-gait-badge').textContent = mode.badge;
+      document.getElementById('hud-title').textContent = mode.name;
+      document.getElementById('hud-subtitle').textContent = mode.subtitle;
+      document.getElementById('left-insight-box').innerHTML = mode.insight;
+
+      syncPostureSliders();
+      renderGaitPresets();
+      updateKinematicsAndForces(state.phase);
+    }
+
+    function syncPostureSliders() {
+      const { lean, cadence, strike, stride } = state.posture;
+      document.getElementById('slider-lean').value = lean;
+      document.getElementById('val-lean').textContent = `${lean}°`;
+
+      document.getElementById('slider-cadence').value = cadence;
+      document.getElementById('val-cadence').textContent = `${cadence} spm`;
+
+      document.getElementById('slider-strike').value = strike;
+      const strikeTxt = strike < -30 ? `Heel (${strike}%)` : strike > 30 ? `Forefoot (+${strike}%)` : `Midfoot (${strike}%)`;
+      document.getElementById('val-strike').textContent = strikeTxt;
+
+      document.getElementById('slider-stride').value = stride;
+      document.getElementById('val-stride').textContent = `${stride}%`;
+    }
+
+    function onPostureChange() {
+      state.posture.lean = parseFloat(document.getElementById('slider-lean').value);
+      state.posture.cadence = parseFloat(document.getElementById('slider-cadence').value);
+      state.posture.strike = parseFloat(document.getElementById('slider-strike').value);
+      state.posture.stride = parseFloat(document.getElementById('slider-stride').value);
+      syncPostureSliders();
+      updateKinematicsAndForces(state.phase);
+    }
+
+    function resetCurrentGait() {
+      selectGaitMode(state.gaitId);
+    }
+
+    function setSubjectMode(mode) {
+      state.subjectMode = mode;
+      ['both', 'male', 'female'].forEach(m => {
+        const btn = document.getElementById(`btn-subj-${m}`);
+        btn.className = m === mode
+          ? 'px-2.5 py-1 rounded-lg text-xs font-semibold transition bg-sky-500 text-slate-950 shadow'
+          : 'px-2.5 py-1 rounded-lg text-xs font-semibold transition text-slate-400 hover:text-slate-200';
+      });
+      rebuildAllRunners();
+      updateKinematicsAndForces(state.phase);
+    }
+
+    function setPhenotype(phenoKey) {
+      state.phenotype = phenoKey;
+      ['european', 'african', 'asian'].forEach(k => {
+        const btn = document.getElementById(`btn-pheno-${k}`);
+        btn.className = k === phenoKey
+          ? 'px-2 py-1 rounded-lg text-[11px] font-semibold transition bg-amber-500/90 text-slate-950 shadow'
+          : 'px-2 py-1 rounded-lg text-[11px] font-semibold transition text-slate-400 hover:text-slate-200';
+      });
+      applySkinMaterialState();
+    }
+
+    function setViewLayer(layer) {
+      state.viewLayer = layer;
+      if (layer === 'external') state.skinOpacity = 1.0;
+      else if (layer === 'xray') state.skinOpacity = 0.42;
+      else state.skinOpacity = 0.0;
+
+      document.getElementById('slider-skin-opacity').value = Math.round(state.skinOpacity * 100);
+      updateSkinOpacityLabel();
+
+      ['external', 'xray', 'skeleton'].forEach(l => {
+        const btn = document.getElementById(`btn-view-${l}`);
+        btn.className = l === layer
+          ? 'px-2.5 py-1 rounded-lg text-xs font-semibold transition bg-indigo-500 text-white shadow'
+          : 'px-2.5 py-1 rounded-lg text-xs font-semibold transition text-slate-400 hover:text-slate-200';
+      });
+      applySkinMaterialState();
+      updateKinematicsAndForces(state.phase);
+    }
+
+    function setSkinOpacity(pct) {
+      state.skinOpacity = parseFloat(pct) / 100;
+      updateSkinOpacityLabel();
+      applySkinMaterialState();
+      updateKinematicsAndForces(state.phase);
+    }
+
+    function updateSkinOpacityLabel() {
+      const pct = Math.round(state.skinOpacity * 100);
+      const tag = pct >= 95 ? 'Full Skin' : pct <= 5 ? 'Skeleton Only' : 'X-Ray';
+      document.getElementById('val-skin-opacity').textContent = `${pct}% (${tag})`;
+    }
+
+    function setSlope(deg) {
+      state.slopeDeg = deg;
+      document.getElementById('slider-slope').value = deg;
+      const label = deg < 0 ? `${deg}° Downhill` : deg > 0 ? `+${deg}° Uphill` : '0° Flat';
+      document.getElementById('val-slope-badge').textContent = label;
+      updateKinematicsAndForces(state.phase);
+    }
+
+    function setCameraPreset(preset) {
+      if (preset === 'full') {
+        camera.position.set(2.85, 1.45, 3.25);
+        controls.target.set(0, 1.02, 0.1);
+      } else if (preset === 'knee_ankle') {
+        camera.position.set(1.65, 0.58, 1.55);
+        controls.target.set(0, 0.38, 0.05);
+      } else if (preset === 'hip_spine') {
+        camera.position.set(1.75, 1.25, 1.65);
+        controls.target.set(0, 1.05, 0);
+      } else if (preset === 'coronal') {
+        camera.position.set(0, 1.18, 3.6);
+        controls.target.set(0, 0.95, 0);
+      }
+      controls.update();
+    }
+
+    function toggleOverlay(key) {
+      state.overlays[key] = document.getElementById(`toggle-${key}`).checked;
+      updateKinematicsAndForces(state.phase);
+    }
+
+    function togglePlay() {
+      state.playing = !state.playing;
+      document.getElementById('play-icon').textContent = state.playing ? '⏸' : '▶';
+      document.getElementById('play-label').textContent = state.playing ? 'Pause' : 'Play';
+    }
+
+    function scrubPhase(pct) {
+      state.playing = false;
+      document.getElementById('play-icon').textContent = '▶';
+      document.getElementById('play-label').textContent = 'Play';
+      state.phase = (parseFloat(pct) / 100) * Math.PI * 2;
+      updateKinematicsAndForces(state.phase);
+    }
+
+    function updateSpeed(val) {
+      state.playbackSpeed = parseFloat(val);
+      document.getElementById('val-speed').textContent = `${state.playbackSpeed.toFixed(1)}×`;
+    }
+
+    function switchRightTab(tab) {
+      const fPanel = document.getElementById('right-panel-forces');
+      const aPanel = document.getElementById('right-panel-anatomy');
+      const fBtn = document.getElementById('tab-forces-btn');
+      const aBtn = document.getElementById('tab-anatomy-btn');
+
+      if (tab === 'forces') {
+        fPanel.classList.remove('hidden');
+        aPanel.classList.add('hidden');
+        fBtn.className = 'py-1.5 px-2 rounded-lg text-xs font-semibold transition bg-slate-800 text-sky-400 border border-slate-700';
+        aBtn.className = 'py-1.5 px-2 rounded-lg text-xs font-semibold transition text-slate-400 hover:text-slate-200';
+      } else {
+        fPanel.classList.add('hidden');
+        aPanel.classList.remove('hidden');
+        aBtn.className = 'py-1.5 px-2 rounded-lg text-xs font-semibold transition bg-slate-800 text-sky-400 border border-slate-700';
+        fBtn.className = 'py-1.5 px-2 rounded-lg text-xs font-semibold transition text-slate-400 hover:text-slate-200';
+      }
+    }
+
+    // =========================================================================
+    // 7. ANIMATION LOOP
+    // =========================================================================
+    let lastTime = performance.now();
+    function animate(now) {
+      requestAnimationFrame(animate);
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+
+      if (state.playing) {
+        // Angular frequency derived from step cadence (cadence/2 full gait cycles per minute)
+        const cyclesPerSec = (state.posture.cadence / 120);
+        state.phase = (state.phase + dt * cyclesPerSec * Math.PI * 2 * state.playbackSpeed) % (Math.PI * 2);
+        updateKinematicsAndForces(state.phase);
+      }
+
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    window.onload = function () {
+      initThree();
+      selectGaitMode('run_10k');
+      animate(performance.now());
+    };
+  </script>
+</body>
+</html>

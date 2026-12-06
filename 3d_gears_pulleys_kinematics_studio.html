@@ -1,0 +1,2265 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3D Gears &amp; Pulleys Kinematics &amp; Force Vector Studio</title>
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet" />
+  <!-- Three.js & OrbitControls via CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            blueprint: {
+              bg: '#0b1120',
+              panel: '#0f172a',
+              card: '#1e293b',
+              border: '#334155',
+              cyan: '#38bdf8',
+              amber: '#f59e0b',
+              emerald: '#10b981',
+              crimson: '#ef4444',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Custom Blueprint Grid Background & Engineering Scrollbars */
+    body {
+      background-color: #0b1120;
+      color: #f1f5f9;
+      overflow-x: hidden;
+    }
+
+    .blueprint-grid {
+      background-size: 32px 32px;
+      background-image:
+        linear-gradient(to right, rgba(56, 189, 248, 0.06) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(56, 189, 248, 0.06) 1px, transparent 1px);
+    }
+
+    /* Custom Range Sliders */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: #1e293b;
+      height: 6px;
+      border-radius: 999px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #38bdf8;
+      cursor: pointer;
+      border: 2px solid #0b1120;
+      box-shadow: 0 0 8px rgba(56, 189, 248, 0.6);
+      transition: transform 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.2);
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0f172a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #475569;
+    }
+
+    /* 3D Projected Callout Pin Styling */
+    .callout-pin {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+      z-index: 15;
+    }
+    .callout-badge {
+      background: rgba(15, 23, 42, 0.88);
+      backdrop-filter: blur(6px);
+      border: 1px solid rgba(56, 189, 248, 0.55);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans antialiased selection:bg-sky-500/30 selection:text-sky-200">
+
+  <!-- TOP NAVIGATION BAR -->
+  <header class="bg-slate-900/95 border-b border-slate-800 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 z-30 sticky top-0 backdrop-blur-md">
+    <div class="flex items-center gap-3">
+      <!-- Custom SVG Gear + Pulley Emblem -->
+      <div class="w-9 h-9 rounded-xl bg-sky-500/10 border border-sky-400/30 flex items-center justify-center text-sky-400 shadow-inner">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="3" />
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+        </svg>
+      </div>
+      <div>
+        <div class="flex items-center gap-2">
+          <h1 class="text-sm sm:text-base font-bold tracking-tight text-slate-100">MECH<span class="text-sky-400">KINEMATICS</span> 3D</h1>
+          <span class="hidden sm:inline-block text-[10px] font-mono uppercase px-2 py-0.5 rounded-full bg-sky-500/10 text-sky-400 border border-sky-500/30">CAD &amp; Force Vector Lab</span>
+        </div>
+        <p class="text-[11px] text-slate-400 hidden md:block">Interactive 19-Mechanism Structural Dynamics, Tooth Mesh &amp; Mechanical Advantage Studio</p>
+      </div>
+    </div>
+
+    <!-- Educational Hub & Quick Actions -->
+    <div class="flex items-center gap-2">
+      <button onclick="openEduModal('history')" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-200 border border-slate-700 transition flex items-center gap-1.5">
+        <span>🏛️</span> <span class="hidden sm:inline">History &amp; Sources</span>
+      </button>
+      <button onclick="openEduModal('videos')" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-200 border border-slate-700 transition flex items-center gap-1.5">
+        <span>🎬</span> <span class="hidden sm:inline">Video Lectures</span>
+      </button>
+      <button onclick="openEduModal('systems')" class="px-3 py-1.5 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 text-xs font-semibold text-sky-300 border border-sky-500/40 transition flex items-center gap-1.5">
+        <span>⚙️</span> <span>MA Systems Index</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN WORKSPACE: 3-COLUMN RESPONSIVE STUDIO -->
+  <div class="flex-1 flex flex-col lg:flex-row overflow-hidden">
+
+    <!-- LEFT SIDEBAR: 19-MECHANISM CATALOG -->
+    <aside class="w-full lg:w-72 bg-slate-900 border-b lg:border-b-0 lg:border-r border-slate-800 flex flex-col shrink-0 z-20">
+      <!-- Category Switcher -->
+      <div class="p-3 border-b border-slate-800">
+        <div class="grid grid-cols-2 gap-1.5 bg-slate-950 p-1 rounded-xl border border-slate-800">
+          <button id="cat-gears-btn" onclick="filterCatalog('gears')" class="py-1.5 px-2 rounded-lg text-xs font-semibold transition bg-sky-500 text-slate-950 shadow">
+            Gears (9)
+          </button>
+          <button id="cat-pulleys-btn" onclick="filterCatalog('pulleys')" class="py-1.5 px-2 rounded-lg text-xs font-semibold transition text-slate-400 hover:text-slate-200">
+            Pulleys (10)
+          </button>
+        </div>
+      </div>
+
+      <!-- Scrollable Mechanism List -->
+      <div id="mechanism-list" class="p-2.5 flex lg:flex-col gap-1.5 overflow-x-auto lg:overflow-y-auto lg:max-h-[calc(100vh-120px)]">
+        <!-- Populated dynamically via JS -->
+      </div>
+    </aside>
+
+    <!-- CENTER VIEWPORT: 3D WEBGL CANVAS + HUD OVERLAYS -->
+    <main class="relative flex-1 min-h-[440px] lg:min-h-[calc(100vh-57px)] blueprint-grid flex flex-col overflow-hidden">
+      <!-- 3D Canvas Container -->
+      <div id="canvas-container" class="relative flex-1 w-full h-full cursor-grab active:cursor-grabbing">
+        <!-- Three.js renderer mounts here -->
+        <!-- 3D Projected Callout Pins Layer -->
+        <div id="callout-layer" class="absolute inset-0 pointer-events-none overflow-hidden"></div>
+      </div>
+
+      <!-- TOP-LEFT HUD: ACTIVE MECHANISM TITLE & FORCE LEGEND -->
+      <div class="absolute top-3 left-3 right-3 sm:right-auto max-w-md pointer-events-none z-20 flex flex-col gap-2">
+        <div class="bg-slate-900/90 backdrop-blur-md border border-slate-700/80 rounded-xl p-3 shadow-xl pointer-events-auto">
+          <div class="flex items-center justify-between gap-2">
+            <span id="hud-category-badge" class="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-500/30">GEAR TRAIN</span>
+            <span id="hud-ratio-badge" class="text-xs font-mono font-bold text-emerald-400">MA: 2.00×</span>
+          </div>
+          <h2 id="hud-title" class="text-base sm:text-lg font-bold text-white mt-1">Spur Gear Pair</h2>
+          <p id="hud-subtitle" class="text-xs text-slate-300 mt-0.5 leading-relaxed">Parallel shafts with straight involute teeth transmitting radial and tangential forces.</p>
+        </div>
+
+        <!-- Color-Coded Vector Legend -->
+        <div class="bg-slate-900/85 backdrop-blur-md border border-slate-800 rounded-xl px-3 py-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] pointer-events-auto">
+          <span class="flex items-center gap-1.5 font-mono text-emerald-400">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 inline-block"></span> F<sub>t</sub> / Effort
+          </span>
+          <span class="flex items-center gap-1.5 font-mono text-amber-400">
+            <span class="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block"></span> F<sub>r</sub> Radial
+          </span>
+          <span class="flex items-center gap-1.5 font-mono text-red-400">
+            <span class="w-2.5 h-2.5 rounded-full bg-red-500 inline-block"></span> F<sub>a</sub> Axial Thrust
+          </span>
+          <span class="flex items-center gap-1.5 font-mono text-sky-400">
+            <span class="w-2.5 h-2.5 rounded-full bg-sky-400 inline-block"></span> F<sub>out</sub> / Tension
+          </span>
+        </div>
+      </div>
+
+      <!-- TOP-RIGHT HUD: CAMERA PRESETS & OVERLAY TOGGLES -->
+      <div class="hidden sm:flex flex-col gap-2 absolute top-3 right-3 z-20">
+        <div class="bg-slate-900/90 backdrop-blur-md border border-slate-700/80 rounded-xl p-2 flex flex-col gap-1.5 shadow-xl">
+          <span class="text-[10px] font-mono uppercase text-slate-400 px-1.5">Camera Presets</span>
+          <button onclick="setCameraPreset('overview')" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-sky-500/20 hover:text-sky-300 text-xs text-slate-200 text-left transition flex items-center gap-1.5">
+            <span>🎥</span> Isometric Overview
+          </button>
+          <button onclick="setCameraPreset('mesh')" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-sky-500/20 hover:text-sky-300 text-xs text-slate-200 text-left transition flex items-center gap-1.5">
+            <span>🔍</span> Zoom: Mesh / Groove
+          </button>
+          <button onclick="setCameraPreset('vectors')" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-sky-500/20 hover:text-sky-300 text-xs text-slate-200 text-left transition flex items-center gap-1.5">
+            <span>📐</span> Force Vector Plane
+          </button>
+        </div>
+
+        <div class="bg-slate-900/90 backdrop-blur-md border border-slate-700/80 rounded-xl p-2 flex flex-col gap-1.5 shadow-xl">
+          <span class="text-[10px] font-mono uppercase text-slate-400 px-1.5">HUD Overlays</span>
+          <label class="flex items-center justify-between gap-2 px-1.5 py-1 rounded hover:bg-slate-800/60 cursor-pointer text-xs text-slate-200">
+            <span>Force Vectors</span>
+            <input type="checkbox" id="toggle-vectors" checked onchange="toggleOverlay('vectors')" class="accent-sky-400 w-3.5 h-3.5 rounded" />
+          </label>
+          <label class="flex items-center justify-between gap-2 px-1.5 py-1 rounded hover:bg-slate-800/60 cursor-pointer text-xs text-slate-200">
+            <span>Part Callouts</span>
+            <input type="checkbox" id="toggle-callouts" checked onchange="toggleOverlay('callouts')" class="accent-sky-400 w-3.5 h-3.5 rounded" />
+          </label>
+          <label class="flex items-center justify-between gap-2 px-1.5 py-1 rounded hover:bg-slate-800/60 cursor-pointer text-xs text-slate-200">
+            <span>Pitch / Reference</span>
+            <input type="checkbox" id="toggle-pitch" checked onchange="toggleOverlay('pitch')" class="accent-sky-400 w-3.5 h-3.5 rounded" />
+          </label>
+        </div>
+      </div>
+
+      <!-- BOTTOM FLOATING TIMELINE & ANIMATION CONTROLLER -->
+      <div class="absolute bottom-3 left-3 right-3 z-20 flex justify-center pointer-events-none">
+        <div class="bg-slate-900/95 backdrop-blur-md border border-slate-700/90 rounded-2xl px-3.5 py-2.5 shadow-2xl flex flex-wrap items-center justify-center gap-3 pointer-events-auto max-w-2xl w-full">
+          <!-- Play / Pause -->
+          <button id="btn-play-pause" onclick="togglePlay()" class="px-3.5 py-1.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-xs flex items-center gap-1.5 transition shadow-md">
+            <span id="play-icon">⏸</span> <span id="play-label">Pause</span>
+          </button>
+
+          <!-- Step Frame -->
+          <button onclick="stepSimulation()" title="Step Forward 1 Frame" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700 transition">
+            ⏭ Step
+          </button>
+
+          <!-- Reverse Direction -->
+          <button id="btn-reverse" onclick="toggleReverse()" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700 transition flex items-center gap-1">
+            <span>🔄</span> <span id="dir-label">CW</span>
+          </button>
+
+          <!-- Speed Multiplier -->
+          <div class="flex items-center gap-2 bg-slate-950/80 px-2.5 py-1 rounded-xl border border-slate-800">
+            <span class="text-[11px] font-mono text-slate-400">Speed</span>
+            <input id="sim-speed" type="range" min="0.1" max="3.0" step="0.1" value="1.0" oninput="updateSpeed(this.value)" class="w-20 sm:w-24" />
+            <span id="sim-speed-val" class="text-xs font-mono font-bold text-sky-400 w-9 text-right">1.0×</span>
+          </div>
+
+          <!-- Mobile Quick Camera Button -->
+          <button onclick="cycleMobileCamera()" class="sm:hidden px-2.5 py-1.5 rounded-xl bg-slate-800 text-sky-300 text-xs border border-slate-700">
+            🎥 View
+          </button>
+        </div>
+      </div>
+    </main>
+
+    <!-- RIGHT SIDEBAR: PARAMETER CONTROLS, TELEMETRY & STRUCTURAL ANALYSIS -->
+    <aside class="w-full lg:w-96 bg-slate-900 border-t lg:border-t-0 lg:border-l border-slate-800 flex flex-col shrink-0 z-20 lg:max-h-[calc(100vh-57px)] overflow-y-auto">
+
+      <!-- Tabs inside Right Inspector -->
+      <div class="p-3 border-b border-slate-800 sticky top-0 bg-slate-900/95 backdrop-blur z-10">
+        <div class="grid grid-cols-2 gap-1.5 bg-slate-950 p-1 rounded-xl border border-slate-800">
+          <button id="tab-controls-btn" onclick="switchInspectorTab('controls')" class="py-1.5 px-2 rounded-lg text-xs font-semibold transition bg-slate-800 text-sky-400 border border-slate-700">
+            🎛️ Forces &amp; Parameters
+          </button>
+          <button id="tab-theory-btn" onclick="switchInspectorTab('theory')" class="py-1.5 px-2 rounded-lg text-xs font-semibold transition text-slate-400 hover:text-slate-200">
+            📐 Structural Analysis
+          </button>
+        </div>
+      </div>
+
+      <!-- TAB 1: INTERACTIVE PARAMETERS & LIVE TELEMETRY -->
+      <div id="inspector-controls" class="p-4 flex flex-col gap-4">
+
+        <!-- Live Telemetry Grid -->
+        <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-3">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[11px] font-mono uppercase tracking-wider text-slate-400">Live Force &amp; Kinematic Telemetry</span>
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div class="bg-slate-900 border border-slate-800/80 rounded-lg p-2">
+              <div class="text-[10px] text-slate-400">Mechanical Adv. (MA)</div>
+              <div id="tel-ma" class="text-sm font-mono font-bold text-sky-400">2.00 : 1</div>
+            </div>
+            <div class="bg-slate-900 border border-slate-800/80 rounded-lg p-2">
+              <div class="text-[10px] text-slate-400">System Efficiency (η)</div>
+              <div id="tel-eff" class="text-sm font-mono font-bold text-emerald-400">98.0%</div>
+            </div>
+            <div class="bg-slate-900 border border-slate-800/80 rounded-lg p-2">
+              <div id="tel-f1-label" class="text-[10px] text-slate-400">Tangential Force (F<sub>t</sub>)</div>
+              <div id="tel-f1" class="text-sm font-mono font-bold text-emerald-300">250.0 N</div>
+            </div>
+            <div class="bg-slate-900 border border-slate-800/80 rounded-lg p-2">
+              <div id="tel-f2-label" class="text-[10px] text-slate-400">Radial Load (F<sub>r</sub>)</div>
+              <div id="tel-f2" class="text-sm font-mono font-bold text-amber-400">91.0 N</div>
+            </div>
+            <div class="bg-slate-900 border border-slate-800/80 rounded-lg p-2">
+              <div id="tel-f3-label" class="text-[10px] text-slate-400">Axial Thrust (F<sub>a</sub>)</div>
+              <div id="tel-f3" class="text-sm font-mono font-bold text-red-400">0.0 N</div>
+            </div>
+            <div class="bg-slate-900 border border-slate-800/80 rounded-lg p-2">
+              <div id="tel-out-label" class="text-[10px] text-slate-400">Output Torque / Load</div>
+              <div id="tel-out" class="text-sm font-mono font-bold text-sky-300">98.0 N·m</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Dynamic Parameter Sliders -->
+        <div class="flex flex-col gap-3.5 bg-slate-950/60 border border-slate-800 rounded-xl p-3.5">
+          <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-300 flex items-center justify-between">
+            <span>Structural &amp; Load Controls</span>
+            <button onclick="resetParams()" class="text-[11px] text-sky-400 hover:underline font-normal">Reset Defaults</button>
+          </h3>
+
+          <!-- Slider 1: Input Force / Torque -->
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <label id="lbl-force" class="text-slate-300 font-medium">Input Torque / Effort</label>
+              <span id="val-force" class="font-mono font-bold text-emerald-400">50 N·m</span>
+            </div>
+            <input id="slider-force" type="range" min="10" max="200" step="5" value="50" oninput="onParamChange()" class="w-full" />
+          </div>
+
+          <!-- Slider 2: Driver Teeth / Diameter -->
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <label id="lbl-dim1" class="text-slate-300 font-medium">Driver Teeth (Z₁)</label>
+              <span id="val-dim1" class="font-mono font-bold text-sky-400">16 teeth</span>
+            </div>
+            <input id="slider-dim1" type="range" min="10" max="32" step="2" value="16" oninput="onParamChange()" class="w-full" />
+          </div>
+
+          <!-- Slider 3: Driven Teeth / Diameter / Falls -->
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <label id="lbl-dim2" class="text-slate-300 font-medium">Driven Teeth (Z₂)</label>
+              <span id="val-dim2" class="font-mono font-bold text-sky-400">32 teeth</span>
+            </div>
+            <input id="slider-dim2" type="range" min="12" max="48" step="2" value="32" oninput="onParamChange()" class="w-full" />
+          </div>
+
+          <!-- Slider 4: Angle (Pressure / Helix / Wrap / Wedge) -->
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <label id="lbl-angle" class="text-slate-300 font-medium">Pressure Angle (α)</label>
+              <span id="val-angle" class="font-mono font-bold text-amber-400">20.0°</span>
+            </div>
+            <input id="slider-angle" type="range" min="14.5" max="35" step="0.5" value="20" oninput="onParamChange()" class="w-full" />
+          </div>
+        </div>
+
+        <!-- Mobile Overlay Toggles -->
+        <div class="sm:hidden bg-slate-950/60 border border-slate-800 rounded-xl p-3 flex flex-wrap gap-3 text-xs">
+          <label class="flex items-center gap-1.5 text-slate-200">
+            <input type="checkbox" checked onchange="document.getElementById('toggle-vectors').checked=this.checked; toggleOverlay('vectors')" class="accent-sky-400" />
+            <span>Vectors</span>
+          </label>
+          <label class="flex items-center gap-1.5 text-slate-200">
+            <input type="checkbox" checked onchange="document.getElementById('toggle-callouts').checked=this.checked; toggleOverlay('callouts')" class="accent-sky-400" />
+            <span>Callouts</span>
+          </label>
+          <label class="flex items-center gap-1.5 text-slate-200">
+            <input type="checkbox" checked onchange="document.getElementById('toggle-pitch').checked=this.checked; toggleOverlay('pitch')" class="accent-sky-400" />
+            <span>Pitch Circles</span>
+          </label>
+        </div>
+
+        <!-- Governing Formula Card -->
+        <div class="bg-sky-950/25 border border-sky-500/30 rounded-xl p-3">
+          <div class="text-[10px] font-mono uppercase text-sky-400 mb-1">Governing Force &amp; Kinematic Law</div>
+          <div id="formula-box" class="font-mono text-xs text-slate-200 leading-relaxed">
+            F<sub>t</sub> = 2·τ₁ / d₁ &nbsp;|&nbsp; F<sub>r</sub> = F<sub>t</sub> · tan(α)
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: STRUCTURAL DESIGN & CAUSE-EFFECT ANALYSIS -->
+      <div id="inspector-theory" class="hidden p-4 flex flex-col gap-4">
+        <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3.5">
+          <h3 class="text-xs font-mono uppercase tracking-wider text-sky-400 mb-1.5">Why Engineers Choose This Geometry</h3>
+          <p id="theory-purpose" class="text-xs text-slate-300 leading-relaxed"></p>
+        </div>
+
+        <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3.5">
+          <h3 class="text-xs font-mono uppercase tracking-wider text-amber-400 mb-1.5">Critical Structural Components</h3>
+          <ul id="theory-components" class="text-xs text-slate-300 space-y-2 list-disc pl-4"></ul>
+        </div>
+
+        <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3.5">
+          <h3 class="text-xs font-mono uppercase tracking-wider text-red-400 mb-1.5">Load Trade-offs &amp; Failure Modes</h3>
+          <p id="theory-tradeoffs" class="text-xs text-slate-300 leading-relaxed"></p>
+        </div>
+
+        <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3.5">
+          <h3 class="text-xs font-mono uppercase tracking-wider text-emerald-400 mb-1.5">Historical Origin &amp; Milestone</h3>
+          <p id="theory-history" class="text-xs text-slate-300 leading-relaxed"></p>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- EDUCATIONAL HUB MODAL (HISTORY, VIDEO LECTURES, OTHER MA SYSTEMS) -->
+  <div id="edu-modal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-4xl w-full max-h-[88vh] flex flex-col shadow-2xl overflow-hidden">
+      <!-- Modal Header -->
+      <div class="px-5 py-3.5 border-b border-slate-800 flex items-center justify-between bg-slate-950/60">
+        <div class="flex items-center gap-2">
+          <button id="modal-tab-history" onclick="switchModalTab('history')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-500 text-slate-950">
+            🏛️ Historical Timeline &amp; Sources
+          </button>
+          <button id="modal-tab-videos" onclick="switchModalTab('videos')" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:bg-slate-800">
+            🎬 Engineering Video Library
+          </button>
+          <button id="modal-tab-systems" onclick="switchModalTab('systems')" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:bg-slate-800">
+            ⚙️ Other Mechanical Advantage Systems
+          </button>
+        </div>
+        <button onclick="closeEduModal()" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center text-sm font-bold">✕</button>
+      </div>
+
+      <!-- Modal Content Body -->
+      <div class="p-5 overflow-y-auto space-y-5 text-slate-200">
+
+        <!-- SECTION A: HISTORICAL TIMELINE & TRUSTED SOURCES -->
+        <div id="modal-content-history" class="space-y-4">
+          <div class="border-b border-slate-800 pb-3">
+            <h2 class="text-lg font-bold text-white">Historical Evolution of Gears &amp; Pulley Mechanics</h2>
+            <p class="text-xs text-slate-400 mt-1">Primary engineering treatises, archaeological discoveries, and foundational kinematic theorems.</p>
+          </div>
+
+          <div class="grid md:grid-cols-2 gap-3.5">
+            <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3.5">
+              <span class="text-[11px] font-mono text-sky-400">c. 287 – 212 BCE • Syracuse</span>
+              <h3 class="text-sm font-bold text-white mt-0.5">Archimedes &amp; The Compound Pulley (Polyspaston)</h3>
+              <p class="text-xs text-slate-300 mt-1.5 leading-relaxed">Archimedes formalized the law of the lever and demonstrated compound block-and-tackle systems by single-handedly hauling a fully laden warship (the <em>Syracusia</em>) ashore, proving force multiplication scales inversely with rope displacement.</p>
+              <a href="https://www.britannica.com/technology/pulley" target="_blank" rel="noopener noreferrer" class="inline-block mt-2 text-[11px] text-sky-400 hover:underline">Encyclopædia Britannica: Pulley Mechanics &amp; History ↗</a>
+            </div>
+
+            <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3.5">
+              <span class="text-[11px] font-mono text-amber-400">c. 150 – 100 BCE • Hellenistic Greece</span>
+              <h3 class="text-sm font-bold text-white mt-0.5">The Antikythera Mechanism</h3>
+              <p class="text-xs text-slate-300 mt-1.5 leading-relaxed">An ancient Greek analog astronomical computer housing over 30 precision bronze triangular-toothed gears, including an epicyclic differential gear train to model lunar anomalies and eclipse cycles.</p>
+              <a href="https://www.britannica.com/topic/Antikythera-mechanism" target="_blank" rel="noopener noreferrer" class="inline-block mt-2 text-[11px] text-sky-400 hover:underline">Britannica: Antikythera Epicyclic Gearing ↗</a>
+            </div>
+
+            <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3.5">
+              <span class="text-[11px] font-mono text-emerald-400">1493 – 1497 • Renaissance Italy</span>
+              <h3 class="text-sm font-bold text-white mt-0.5">Leonardo da Vinci’s <em>Codex Madrid I</em></h3>
+              <p class="text-xs text-slate-300 mt-1.5 leading-relaxed">Systematic mechanical engineering treatise cataloging worm drives, lantern pinions, crowned belt drums, ball-bearing cages, and early studies on conjugate tooth profiles to minimize sliding friction.</p>
+              <a href="https://www.asme.org/topics-resources/content/history-of-mechanical-engineering" target="_blank" rel="noopener noreferrer" class="inline-block mt-2 text-[11px] text-sky-400 hover:underline">ASME: History of Mechanical Engineering Archives ↗</a>
+            </div>
+
+            <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3.5">
+              <span class="text-[11px] font-mono text-purple-400">1754 – 1765 • St. Petersburg / Berlin</span>
+              <h3 class="text-sm font-bold text-white mt-0.5">Leonhard Euler &amp; Involute Tooth / Capstan Equations</h3>
+              <p class="text-xs text-slate-300 mt-1.5 leading-relaxed">Euler proved mathematically that involute curves maintain a constant angular velocity ratio even when shaft center-to-center distances vary slightly, and derived the exponential belt friction law ($T_1 = T_2 e^{\mu \theta}$).</p>
+              <a href="https://ocw.mit.edu/courses/2-007-design-and-manufacturing-i-spring-2009/" target="_blank" rel="noopener noreferrer" class="inline-block mt-2 text-[11px] text-sky-400 hover:underline">MIT OpenCourseWare: Design &amp; Manufacturing (2.007) ↗</a>
+            </div>
+          </div>
+        </div>
+
+        <!-- SECTION B: CURATED ENGINEERING VIDEO LECTURES -->
+        <div id="modal-content-videos" class="hidden space-y-4">
+          <div class="border-b border-slate-800 pb-3">
+            <h2 class="text-lg font-bold text-white">Curated Engineering Video Demonstrations</h2>
+            <p class="text-xs text-slate-400 mt-1">Trusted university lectures and engineering visualizations covering involute gear tooth action, belt friction, and block-and-tackle kinematics.</p>
+          </div>
+
+          <div class="grid md:grid-cols-2 gap-3.5">
+            <a href="https://www.youtube.com/results?search_query=The+Efficient+Engineer+Understanding+Gears+Involute" target="_blank" rel="noopener noreferrer" class="group bg-slate-950/80 hover:bg-slate-950 border border-slate-800 hover:border-sky-500/50 rounded-xl p-4 transition block">
+              <div class="flex items-center justify-between text-[11px] font-mono text-sky-400">
+                <span>THE EFFICIENT ENGINEER</span>
+                <span>18:40 • Structural Mechanics</span>
+              </div>
+              <h3 class="text-sm font-bold text-white group-hover:text-sky-300 mt-1">Understanding Gears: Involute Profiles, Helical &amp; Hypoid Forces</h3>
+              <p class="text-xs text-slate-400 mt-1">Deep visual breakdown of pressure angles, contact ratios, bending stress at the root fillet, and axial thrust cancellation in double helical gears.</p>
+            </a>
+
+            <a href="https://www.youtube.com/results?search_query=MIT+OpenCourseWare+2.007+Gears+and+Pulleys+Mechanical+Advantage" target="_blank" rel="noopener noreferrer" class="group bg-slate-950/80 hover:bg-slate-950 border border-slate-800 hover:border-sky-500/50 rounded-xl p-4 transition block">
+              <div class="flex items-center justify-between text-[11px] font-mono text-emerald-400">
+                <span>MIT OPENCOURSEWARE (2.007)</span>
+                <span>Lecture • Machine Elements</span>
+              </div>
+              <h3 class="text-sm font-bold text-white group-hover:text-sky-300 mt-1">MIT Mechanical Design: Power Transmission, Belts &amp; Gear Trains</h3>
+              <p class="text-xs text-slate-400 mt-1">University-level derivation of torque multiplication, pitch diameter sizing, keyway shear stress, and belt wrap friction.</p>
+            </a>
+
+            <a href="https://www.youtube.com/results?search_query=SmarterEveryDay+Snatch+Block+Pulley+Physics" target="_blank" rel="noopener noreferrer" class="group bg-slate-950/80 hover:bg-slate-950 border border-slate-800 hover:border-sky-500/50 rounded-xl p-4 transition block">
+              <div class="flex items-center justify-between text-[11px] font-mono text-amber-400">
+                <span>SMARTER EVERY DAY</span>
+                <span>14:20 • Experimental Rig</span>
+              </div>
+              <h3 class="text-sm font-bold text-white group-hover:text-sky-300 mt-1">Why Snatch Blocks &amp; Block-and-Tackle Multiply Force</h3>
+              <p class="text-xs text-slate-400 mt-1">Real-world dynamometer measurements demonstrating rope tension distribution across fixed and movable sheaves.</p>
+            </a>
+
+            <a href="https://www.youtube.com/results?search_query=engineerguy+How+a+Differential+Works+Gears" target="_blank" rel="noopener noreferrer" class="group bg-slate-950/80 hover:bg-slate-950 border border-slate-800 hover:border-sky-500/50 rounded-xl p-4 transition block">
+              <div class="flex items-center justify-between text-[11px] font-mono text-purple-400">
+                <span>ENGINEERGUY (PROF. BILL HAMMACK)</span>
+                <span>09:15 • Classic Kinematics</span>
+              </div>
+              <h3 class="text-sm font-bold text-white group-hover:text-sky-300 mt-1">Bevel &amp; Spider Gear Kinematics in Mechanical Differentials</h3>
+              <p class="text-xs text-slate-400 mt-1">Step-by-step physical model demonstration showing how intersecting bevel gears split torque across two independent output shafts.</p>
+            </a>
+          </div>
+        </div>
+
+        <!-- SECTION C: EXPLORABLE INDEX OF OTHER MECHANICAL ADVANTAGE SYSTEMS -->
+        <div id="modal-content-systems" class="hidden space-y-4">
+          <div class="border-b border-slate-800 pb-3">
+            <h2 class="text-lg font-bold text-white">Explorable Index: Other Mechanical Advantage &amp; Transmission Systems</h2>
+            <p class="text-xs text-slate-400 mt-1">Compare classical simple machines and advanced compound transmissions alongside gears and pulleys.</p>
+          </div>
+
+          <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3">
+              <span class="text-[10px] font-mono text-sky-400">SIMPLE MACHINE • CLASS 1, 2, 3</span>
+              <h4 class="text-sm font-bold text-white mt-0.5">Lever Arms</h4>
+              <p class="text-xs text-slate-400 mt-1">Rigid beam pivoting on a fulcrum. <span class="font-mono text-slate-200">MA = d_effort / d_load</span>. Class 2 (wheelbarrow) always yields MA &gt; 1.</p>
+            </div>
+
+            <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3">
+              <span class="text-[10px] font-mono text-emerald-400">SIMPLE MACHINE • RAMP</span>
+              <h4 class="text-sm font-bold text-white mt-0.5">Inclined Plane &amp; Wedge</h4>
+              <p class="text-xs text-slate-400 mt-1">Trades vertical lift force for longer travel distance along slope angle θ. <span class="font-mono text-slate-200">IMA = L / h = 1 / sin(θ)</span>.</p>
+            </div>
+
+            <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3">
+              <span class="text-[10px] font-mono text-amber-400">HELICAL RAMP • SELF-LOCKING</span>
+              <h4 class="text-sm font-bold text-white mt-0.5">Lead Screw &amp; Screw Jack</h4>
+              <p class="text-xs text-slate-400 mt-1">Converts rotary torque into high axial thrust via thread pitch <em>p</em>. <span class="font-mono text-slate-200">IMA = 2πR / p</span>. Self-locking when friction angle &gt; lead angle.</p>
+            </div>
+
+            <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3">
+              <span class="text-[10px] font-mono text-purple-400">EPICYCLIC GEARING</span>
+              <h4 class="text-sm font-bold text-white mt-0.5">Planetary Gear Train</h4>
+              <p class="text-xs text-slate-400 mt-1">Central Sun gear, orbiting Planet gears on a Carrier, and outer Ring gear. High power density and coaxial input/output.</p>
+            </div>
+
+            <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3">
+              <span class="text-[10px] font-mono text-rose-400">ELASTIC DEFORMATION DRIVE</span>
+              <h4 class="text-sm font-bold text-white mt-0.5">Harmonic (Strain Wave) Drive</h4>
+              <p class="text-xs text-slate-400 mt-1">Elliptical wave generator flexes a thin-walled flexspline inside a circular spline, achieving 30:1 to 320:1 reduction with zero backlash.</p>
+            </div>
+
+            <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3">
+              <span class="text-[10px] font-mono text-cyan-400">FLUID MECHANICS • PASCAL'S LAW</span>
+              <h4 class="text-sm font-bold text-white mt-0.5">Hydraulic Ram &amp; Cylinder</h4>
+              <p class="text-xs text-slate-400 mt-1">Incompressible fluid transfers pressure equally across pistons of differing areas. <span class="font-mono text-slate-200">MA = A_out / A_in = (D_out / D_in)²</span>.</p>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN APPLICATION & THREE.JS KINEMATICS ENGINE -->
+  <script>
+    // =========================================================================
+    // 1. COMPREHENSIVE 19-MECHANISM ENGINEERING DATABASE
+    // =========================================================================
+    const MECHANISMS = [
+      // --- 9 GEARS ---
+      {
+        id: 'spur',
+        category: 'gears',
+        name: 'Spur Gear Pair',
+        short: 'Parallel shafts, straight involute teeth',
+        badge: 'GEAR • PARALLEL SHAFT',
+        defaults: { force: 50, dim1: 16, dim2: 32, angle: 20 },
+        labels: { force: 'Input Torque (τ₁)', dim1: 'Pinion Teeth (Z₁)', dim2: 'Wheel Teeth (Z₂)', angle: 'Pressure Angle (α)' },
+        units: { force: ' N·m', dim1: ' teeth', dim2: ' teeth', angle: '°' },
+        ranges: { force: [10, 200, 5], dim1: [10, 28, 2], dim2: [14, 48, 2], angle: [14.5, 25, 0.5] },
+        formula: 'MA = Z₂ / Z₁  |  Fₜ = 2·τ₁ / d₁  |  Fᵣ = Fₜ · tan(α)  |  Fₐ = 0',
+        purpose: 'Spur gears are the foundational power transmission element for parallel shafts. Their straight teeth engage abruptly along the entire face width, delivering high efficiency (97–99%) with zero axial thrust load.',
+        components: [
+          'Involute Tooth Profile: Ensures constant angular velocity ratio even under slight shaft center-distance variations.',
+          'Addendum & Dedendum Circles: Define tooth height above and below the Pitch Circle.',
+          'Root Fillet & Keyway: Radii at the tooth base reduce bending stress concentration; the hub keyway locks torque to the shaft.'
+        ],
+        tradeoffs: 'Because full tooth width impacts simultaneously at mesh entry, spur gears generate higher acoustic noise and vibration at high pitch-line velocities compared to helical gears.',
+        history: 'Early wooden peg-and-lantern gears were documented by Aristotle and Vitruvius (1st century BCE), before Leonhard Euler formulated the modern involute tooth curve in 1754.'
+      },
+      {
+        id: 'helical',
+        category: 'gears',
+        name: 'Helical Gear Pair',
+        short: 'Angled teeth, smooth engagement + axial thrust',
+        badge: 'GEAR • HELICAL MESH',
+        defaults: { force: 60, dim1: 18, dim2: 36, angle: 25 },
+        labels: { force: 'Input Torque (τ₁)', dim1: 'Driver Teeth (Z₁)', dim2: 'Driven Teeth (Z₂)', angle: 'Helix Angle (β)' },
+        units: { force: ' N·m', dim1: ' teeth', dim2: ' teeth', angle: '°' },
+        ranges: { force: [10, 200, 5], dim1: [12, 28, 2], dim2: [16, 48, 2], angle: [10, 40, 1] },
+        formula: 'Fₜ = 2·τ₁ / d₁  |  Fᵣ = Fₜ · tan(αₙ)/cos(β)  |  Fₐ = Fₜ · tan(β)',
+        purpose: 'Helical teeth are cut at a helix angle (β) to the rotation axis. Engagement begins gradually at one edge of the tooth and sweeps across the face width, increasing contact ratio and load capacity while dramatically reducing noise.',
+        components: [
+          'Helix Angle (β): Determines overlap ratio and axial thrust magnitude (typically 15°–30°).',
+          'Thrust Bearings: Mandatory shaft bearings required to react the axial force component (Fₐ).',
+          'Opposite Hand Mesh: External parallel helical gears must have opposite hands (Left-Hand driving Right-Hand).'
+        ],
+        tradeoffs: 'The angled tooth face generates a parasitic axial thrust force (Fₐ = Fₜ·tan β) that pushes the gears sideways along their shafts, requiring heavier thrust bearings.',
+        history: 'Refined during the 19th-century Industrial Revolution for high-speed steam turbines and automotive transmissions where spur gear whine became prohibitive.'
+      },
+      {
+        id: 'herringbone',
+        category: 'gears',
+        name: 'Double Helical & Herringbone',
+        short: 'Opposing V-teeth canceling axial thrust',
+        badge: 'GEAR • THRUST-BALANCED',
+        defaults: { force: 80, dim1: 18, dim2: 36, angle: 30 },
+        labels: { force: 'Input Torque (τ₁)', dim1: 'Driver Teeth (Z₁)', dim2: 'Driven Teeth (Z₂)', angle: 'Helix Angle (β)' },
+        units: { force: ' N·m', dim1: ' teeth', dim2: ' teeth', angle: '°' },
+        ranges: { force: [10, 250, 5], dim1: [12, 28, 2], dim2: [16, 48, 2], angle: [15, 42, 1] },
+        formula: 'Fₐ(left) + Fₐ(right) = +Fₜ·tan(β) - Fₜ·tan(β) = 0 N',
+        purpose: 'Combines two mirror-image helical gears side-by-side into a V-shaped chevron profile. Each half generates equal and opposite axial thrust forces that cancel internally within the gear body.',
+        components: [
+          'Opposing Helical Flanks: Balance axial forces internally without external thrust bearings.',
+          'Central Apex / Relief Groove: Herringbone gears meet at a sharp apex; double-helical gears feature a central tool-runout groove.',
+          'Self-Centering Mesh: Axial forces automatically keep the driven gear centered on the driver.'
+        ],
+        tradeoffs: 'Significantly more expensive to machine (historically requiring specialized Sykes gear shapers) and sensitive to axial alignment tolerances.',
+        history: 'Patented and popularized by André Citroën in 1901 after observing wooden chevron gears in Poland—inspiring the famous Citroën double-chevron automotive emblem.'
+      },
+      {
+        id: 'internal',
+        category: 'gears',
+        name: 'Internal (Ring) Gear',
+        short: 'Inner teeth meshing with internal pinion',
+        badge: 'GEAR • INTERNAL RING',
+        defaults: { force: 55, dim1: 14, dim2: 36, angle: 20 },
+        labels: { force: 'Pinion Torque (τ₁)', dim1: 'Pinion Teeth (Z₁)', dim2: 'Ring Teeth (Z₂)', angle: 'Pressure Angle (α)' },
+        units: { force: ' N·m', dim1: ' teeth', dim2: ' teeth', angle: '°' },
+        ranges: { force: [10, 200, 5], dim1: [10, 20, 2], dim2: [28, 52, 2], angle: [14.5, 25, 0.5] },
+        formula: 'MA = Z_ring / Z_pinion  |  Center Dist = m·(Z₂ - Z₁)/2  |  Same Rotation',
+        purpose: 'Teeth are cut on the inside diameter of a cylindrical ring. Unlike external gears, an internal gear and pinion rotate in the same direction and sit at a much shorter center-to-center distance.',
+        components: [
+          'Concave Tooth Flanks: Wrap around the convex pinion teeth, yielding higher contact area and lower Hertzian contact stress.',
+          'Outer Rim Web: Must be thick enough to resist hoop-stress expansion under radial separating loads.',
+          'Compact Envelope: Core building block of planetary (epicyclic) gearboxes.'
+        ],
+        tradeoffs: 'Requires internal broaching or shaping; if Z_ring − Z_pinion is too small, tooth tip interference ("fouling") occurs.',
+        history: 'Used extensively since the 18th century in windmill yaw drives and formalized in James Watt’s Sun-and-Planet gearing (1781).'
+      },
+      {
+        id: 'bevel',
+        category: 'gears',
+        name: 'Bevel Gear Pair',
+        short: 'Conical pitch surfaces at 90° intersecting shafts',
+        badge: 'GEAR • INTERSECTING 90°',
+        defaults: { force: 50, dim1: 16, dim2: 32, angle: 20 },
+        labels: { force: 'Input Torque (τ₁)', dim1: 'Pinion Teeth (Z₁)', dim2: 'Gear Teeth (Z₂)', angle: 'Pressure Angle (α)' },
+        units: { force: ' N·m', dim1: ' teeth', dim2: ' teeth', angle: '°' },
+        ranges: { force: [10, 200, 5], dim1: [12, 24, 2], dim2: [18, 44, 2], angle: [14.5, 25, 0.5] },
+        formula: 'tan(γ₁) = Z₁ / Z₂  |  Fₐ₁ = Fₜ·tan(α)·sin(γ₁)  |  Fᵣ₁ = Fₜ·tan(α)·cos(γ₁)',
+        purpose: 'Transfers rotational power between two shafts whose axes intersect at an angle (typically 90°). Teeth are tapered along pitch cones that share a common apex.',
+        components: [
+          'Pitch Cone & Common Apex: Both gear cones must meet at the exact shaft intersection point for pure rolling.',
+          'Back Cone & Mounting Distance: Critical axial shoulder dimension controlling backlash.',
+          'Tapered Tooth Thickness: Teeth narrow toward the cone apex.'
+        ],
+        tradeoffs: 'Conical geometry pushes both gears axially away from the cone apex, demanding rigid straddle or overhung thrust bearings.',
+        history: 'Leonardo da Vinci sketched precision conical bevel gearing in 1495; William Gleason invented the first commercial bevel gear planer in 1874.'
+      },
+      {
+        id: 'miter',
+        category: 'gears',
+        name: 'Miter Gear Pair (1:1)',
+        short: 'Equal-tooth 45° cone gears changing axis by 90°',
+        badge: 'GEAR • 1:1 RIGHT-ANGLE',
+        defaults: { force: 45, dim1: 20, dim2: 20, angle: 20 },
+        labels: { force: 'Input Torque (τ₁)', dim1: 'Gear Teeth (Z₁=Z₂)', dim2: 'Shaft Angle (Σ)', angle: 'Pressure Angle (α)' },
+        units: { force: ' N·m', dim1: ' teeth', dim2: '°', angle: '°' },
+        ranges: { force: [10, 200, 5], dim1: [14, 32, 2], dim2: [90, 90, 1], angle: [14.5, 25, 0.5] },
+        formula: 'Z₁ = Z₂  ⇒  MA = 1.00  |  Pitch Cone γ = 45°  |  Fₐ = Fᵣ = Fₜ·tan(α)·0.707',
+        purpose: 'A specialized symmetric pair of bevel gears with identical tooth counts (Z₁ = Z₂) and 45° pitch cones. Used purely to redirect rotational axes by 90° without altering speed or torque.',
+        components: [
+          '45° Pitch Cones: Symmetrical conical geometry shared identically by driver and driven gears.',
+          'Equal Thrust/Radial Vectors: Because sin(45°) = cos(45°) = 0.707, axial and radial separating forces are equal in magnitude.',
+          'Right-Angle Gearbox Housing: Maintains orthogonal shaft alignment.'
+        ],
+        tradeoffs: 'Provides zero mechanical advantage (MA = 1) while still introducing bevel thrust loads.',
+        history: 'Named after the 45° carpentry miter joint; ubiquitous in hand drills, printing presses, and marine steering linkages.'
+      },
+      {
+        id: 'worm',
+        category: 'gears',
+        name: 'Worm & Worm Wheel',
+        short: 'High-ratio screw drive with self-locking friction',
+        badge: 'GEAR • HIGH REDUCTION',
+        defaults: { force: 30, dim1: 1, dim2: 24, angle: 14.5 },
+        labels: { force: 'Worm Torque (τ₁)', dim1: 'Worm Starts (Z₁)', dim2: 'Wheel Teeth (Z₂)', angle: 'Lead Angle (λ)' },
+        units: { force: ' N·m', dim1: ' starts', dim2: ' teeth', angle: '°' },
+        ranges: { force: [5, 120, 5], dim1: [1, 4, 1], dim2: [16, 40, 2], angle: [6, 25, 0.5] },
+        formula: 'MA = Z₂ / Z₁  |  η ≈ tan(λ) / tan(λ + φ)  |  Self-Locking if λ < φ',
+        purpose: 'A threaded screw (worm) meshes with a concave-throated worm wheel across non-intersecting 90° shafts, achieving massive single-stage speed reductions (10:1 to 100:1) and self-locking safety.',
+        components: [
+          'Hardened Steel Worm: Resembles an Acme/trapezoidal power screw.',
+          'Phosphor-Bronze Worm Wheel: Sacrificial low-friction alloy reduces galling under high sliding velocity.',
+          'Throated Rim Profile: Wraps partially around the worm diameter to increase line contact.'
+        ],
+        tradeoffs: 'Pure sliding contact causes substantial frictional heat, lowering efficiency (50%–85%), though this very friction prevents the load from back-driving the worm.',
+        history: 'Attributed to Archimedes for ship-winch capstans and analyzed extensively by Leonardo da Vinci in <em>Codex Madrid I</em>.'
+      },
+      {
+        id: 'hypoid',
+        category: 'gears',
+        name: 'Hypoid Gear Set',
+        short: 'Offset non-intersecting conical gears for high torque',
+        badge: 'GEAR • OFFSET HYPERBOLOID',
+        defaults: { force: 75, dim1: 14, dim2: 34, angle: 22 },
+        labels: { force: 'Pinion Torque (τ₁)', dim1: 'Pinion Teeth (Z₁)', dim2: 'Ring Teeth (Z₂)', angle: 'Spiral Angle (ψ)' },
+        units: { force: ' N·m', dim1: ' teeth', dim2: ' teeth', angle: '°' },
+        ranges: { force: [15, 250, 5], dim1: [10, 20, 2], dim2: [24, 44, 2], angle: [15, 35, 1] },
+        formula: 'Offset e > 0  |  Enlarged Pinion d₁  |  Combined Rolling + Lengthwise Sliding',
+        purpose: 'Looks like a spiral bevel gear, but the pinion axis is offset below (or above) the ring gear axis. This allows a larger, stronger pinion diameter and lowers vehicle driveshaft center-of-gravity.',
+        components: [
+          'Hyperboloid Pitch Surfaces: Pitch surfaces are hyperboloids of revolution rather than true cones.',
+          'Curved Spiral Teeth: Multiple teeth share the load simultaneously for whisper-quiet operation.',
+          'EP (Extreme Pressure) Lubrication: Required due to lengthwise tooth sliding.'
+        ],
+        tradeoffs: 'Lengthwise sliding action generates more heat than spiral bevel gears, requiring sulfur-phosphorus extreme-pressure hypoid gear oil.',
+        history: 'Introduced by the Gleason Works in 1925 and first adopted in the 1926 Packard automobile to lower floorboard height.'
+      },
+      {
+        id: 'rack',
+        category: 'gears',
+        name: 'Rack and Pinion',
+        short: 'Converts rotary torque into linear translation',
+        badge: 'GEAR • ROTARY-TO-LINEAR',
+        defaults: { force: 40, dim1: 16, dim2: 24, angle: 20 },
+        labels: { force: 'Pinion Torque (τ₁)', dim1: 'Pinion Teeth (Z₁)', dim2: 'Rack Pitch (mm)', angle: 'Pressure Angle (α)' },
+        units: { force: ' N·m', dim1: ' teeth', dim2: ' mm', angle: '°' },
+        ranges: { force: [10, 180, 5], dim1: [12, 28, 2], dim2: [12, 36, 2], angle: [14.5, 25, 0.5] },
+        formula: 'F_linear = 2·τ₁ / d₁  |  Linear Travel s = (d₁ / 2)·θ  |  Fᵣ = F_linear·tan(α)',
+        purpose: 'A circular pinion meshes with a flat toothed bar (a gear of infinite pitch radius), cleanly converting rotary shaft torque into precise bidirectional linear force.',
+        components: [
+          'Trapezoidal Rack Teeth: Straight-sided rack teeth are the geometric conjugate to involute pinion teeth.',
+          'Linear Guide Rail / Saddle: Supports the separating radial force (Fᵣ) so the rack does not deflect away from the pinion.',
+          'Pinion Pitch Circle: Rolls without slipping along the rack pitch line.'
+        ],
+        tradeoffs: 'Travel length is bounded by physical rack bar length; susceptible to backlash unless preloaded.',
+        history: 'Pioneered in early rack railways (John Blenkinsop’s 1812 Salamanca locomotive) and became standard in automotive steering systems.'
+      },
+
+      // --- 10 PULLEYS ---
+      {
+        id: 'fixed_pulley',
+        category: 'pulleys',
+        name: 'Fixed Pulley',
+        short: 'Anchored axle, MA = 1, redirects effort downward',
+        badge: 'PULLEY • DIRECTIONAL (MA = 1)',
+        defaults: { force: 100, dim1: 200, dim2: 1, angle: 180 },
+        labels: { force: 'Load Weight (W)', dim1: 'Sheave Dia (D)', dim2: 'Supporting Falls (n)', angle: 'Wrap Angle (θ)' },
+        units: { force: ' N', dim1: ' mm', dim2: ' fall', angle: '°' },
+        ranges: { force: [20, 500, 10], dim1: [100, 350, 10], dim2: [1, 1, 1], angle: [90, 180, 5] },
+        formula: 'MA = 1.00  |  F_effort = W / η  |  Anchor Load = F_effort + W ≈ 2W',
+        purpose: 'The pulley axle is rigidly anchored to an overhead beam. While it provides no force multiplication (MA = 1), it lets an operator pull downward using body weight to lift a load upward.',
+        components: [
+          'Grooved Sheave Wheel: Guides the rope and prevents lateral derailment.',
+          'Overhead Clevis & Anchor Pin: Must support double the load weight (T₁ + T₂ = 2W).',
+          'Journal / Ball Bearing Hub: Minimizes rotational axle friction.'
+        ],
+        tradeoffs: 'Zero mechanical advantage; the ceiling anchor experiences twice the suspended load.',
+        history: 'Mesopotamian reliefs from c. 1500 BCE depict fixed rope sheaves used for hoisting water buckets from wells.'
+      },
+      {
+        id: 'movable_pulley',
+        category: 'pulleys',
+        name: 'Movable Pulley',
+        short: 'Sheave travels with load, doubling force (MA = 2)',
+        badge: 'PULLEY • FORCE MULTIPLIER (MA = 2)',
+        defaults: { force: 200, dim1: 200, dim2: 2, angle: 180 },
+        labels: { force: 'Load Weight (W)', dim1: 'Sheave Dia (D)', dim2: 'Supporting Falls (n)', angle: 'Rope Spread (φ)' },
+        units: { force: ' N', dim1: ' mm', dim2: ' falls', angle: '°' },
+        ranges: { force: [20, 600, 10], dim1: [100, 350, 10], dim2: [2, 2, 1], angle: [0, 60, 5] },
+        formula: 'MA = 2·cos(φ/2)  |  F_effort = W / (2·η)  |  Rope Pull = 2 × Lift Height',
+        purpose: 'One end of the rope is anchored overhead while the load hangs directly from the moving pulley housing. Two vertical rope segments share the weight equally, halving the required effort.',
+        components: [
+          'Load Hook & Cheek Plates: Enclose the moving sheave and suspend the payload.',
+          'Two Supporting Rope Falls: Each carries 50% of the static load.',
+          'Dead-End Anchor: Bears half the load weight.'
+        ],
+        tradeoffs: 'To lift the load by 1 meter, you must pull 2 meters of rope (conservation of energy), and you must pull upward unless paired with a fixed redirect sheave.',
+        history: 'Formalized in Hero of Alexandria’s <em>Mechanica</em> (1st century CE) as a primary force-multiplying mechanism.'
+      },
+      {
+        id: 'compound_pulley',
+        category: 'pulleys',
+        name: 'Compound Pulley System',
+        short: 'Combined fixed & movable sheaves (MA = 3 or 4)',
+        badge: 'PULLEY • COMPOUND RIG',
+        defaults: { force: 300, dim1: 180, dim2: 3, angle: 180 },
+        labels: { force: 'Load Weight (W)', dim1: 'Sheave Dia (D)', dim2: 'Active Falls (n)', angle: 'Efficiency (%)' },
+        units: { force: ' N', dim1: ' mm', dim2: ' falls', angle: '%' },
+        ranges: { force: [50, 800, 10], dim1: [100, 300, 10], dim2: [3, 4, 1], angle: [80, 99, 1] },
+        formula: 'MA_ideal = n (3 or 4)  |  F_effort = W / (n · η)',
+        purpose: 'Combines the downward ergonomic pull of a fixed pulley with the force multiplication of movable pulleys, achieving MA = 3 or 4 in a compact vertical rigging.',
+        components: [
+          'Upper Fixed Sheave: Redirects the hauling line downward toward the operator.',
+          'Lower Traveling Sheaves: Distribute payload weight across multiple rope segments.',
+          'Becket Eye: Attachment loop on the pulley frame where the standing rope end terminates.'
+        ],
+        tradeoffs: 'Each additional sheave adds bearing friction (typically 2–5% loss per sheave), reducing actual mechanical advantage below ideal MA.',
+        history: 'Widely deployed in Roman construction cranes (<em>polyspaston</em>) powered by human treadwheels.'
+      },
+      {
+        id: 'block_tackle',
+        category: 'pulleys',
+        name: 'Block and Tackle (Multi-Sheave)',
+        short: 'Parallel multi-sheave blocks distributing load across n falls',
+        badge: 'PULLEY • HIGH-MA HOIST',
+        defaults: { force: 600, dim1: 160, dim2: 6, angle: 180 },
+        labels: { force: 'Load Weight (W)', dim1: 'Sheave Dia (D)', dim2: 'Rope Falls (n)', angle: 'Sheave Friction (%)' },
+        units: { force: ' N', dim1: ' mm', dim2: ' falls', angle: '%' },
+        ranges: { force: [100, 1200, 20], dim1: [100, 260, 10], dim2: [4, 8, 2], angle: [1, 8, 0.5] },
+        formula: 'MA_ideal = n  |  η = (1 - kⁿ) / (n·(1 - k))  |  F_effort = W / (n·η)',
+        purpose: 'Two multi-sheave blocks (upper fixed crown block, lower traveling fall block) reeved with a single continuous rope, multiplying human lifting force by 4× to 8×+.',
+        components: [
+          'Multi-Sheave Pin Axle: Coaxial sheaves separated by steel partition plates to prevent rope chafing.',
+          'Crown & Traveling Blocks: Heavy forged frames with dead-end becket.',
+          'Reeving Line: Continuous rope threaded sequentially across upper and lower sheaves.'
+        ],
+        tradeoffs: 'Requires long rope pay-out (n meters pulled per 1 meter lifted) and suffers cumulative sheave-bearing friction at high fall counts.',
+        history: 'Perfected for Age of Sail tall-ship rigging and Archimedes’ legendary warship launch demonstration.'
+      },
+      {
+        id: 'swivel_eye',
+        category: 'pulleys',
+        name: 'Swivel Eye vs. Fixed Eye Pulley',
+        short: '360° rotational alignment freedom vs. rigid mounting',
+        badge: 'PULLEY • STRUCTURAL MOUNT',
+        defaults: { force: 250, dim1: 180, dim2: 35, angle: 25 },
+        labels: { force: 'Line Tension (T)', dim1: 'Sheave Dia (D)', dim2: 'Fleet Angle (ψ)', angle: 'Twist Torque (N·m)' },
+        units: { force: ' N', dim1: ' mm', dim2: '°', angle: ' N·m' },
+        ranges: { force: [50, 600, 10], dim1: [100, 280, 10], dim2: [0, 60, 5], angle: [0, 50, 2] },
+        formula: 'Swivel Eye: M_twist ≈ 0 (self-aligns)  |  Fixed Eye: M_twist = T·r·sin(ψ)',
+        purpose: 'Side-by-side comparison of pulley mounting hardware: a Swivel Eye rotates 360° on a thrust collar to align with shifting rope angles, while a Fixed Eye rigidly resists rotation.',
+        components: [
+          'Swivel Eye & Thrust Collar: Forged ring spinning freely on a shouldered pin, eliminating rope hockling and side-loading.',
+          'Fixed Eye Straps: Integrally forged rigid loop that keeps the sheave locked in a single plane.',
+          'Cheek Guard Flanges: Prevent rope from jumping the groove under fleet-angle misalignment.'
+        ],
+        tradeoffs: 'Fixed eyes are lighter, stronger under pure inline tension, and prevent block spinning; swivel eyes add height and cost but prevent dangerous twisting moments.',
+        history: 'Standardized in 19th-century marine chandlery and modern industrial arborist/crane rigging hardware.'
+      },
+      {
+        id: 'v_belt',
+        category: 'pulleys',
+        name: 'V-Belt Pulley (Sheave)',
+        short: 'Trapezoidal wedge groove multiplying normal friction',
+        badge: 'PULLEY • FRICTION WEDGE',
+        defaults: { force: 45, dim1: 120, dim2: 240, angle: 36 },
+        labels: { force: 'Driver Torque (τ₁)', dim1: 'Driver Dia (D₁)', dim2: 'Driven Dia (D₂)', angle: 'Groove Angle (2β)' },
+        units: { force: ' N·m', dim1: ' mm', dim2: ' mm', angle: '°' },
+        ranges: { force: [10, 180, 5], dim1: [80, 200, 10], dim2: [120, 360, 10], angle: [28, 42, 2] },
+        formula: 'T₁ / T₂ = exp(μ · θ / sin(β))  |  Wedge Multiplier = 1 / sin(β) ≈ 3.2×',
+        purpose: 'Uses a trapezoidal belt wedged tightly into a V-shaped sheave groove. As belt tension increases, the sidewalls wedge deeper, multiplying normal friction force by ~3× without requiring extreme static tension.',
+        components: [
+          '34°–38° Trapezoidal Groove: Belt contacts ONLY the tapered sidewalls—never the groove bottom.',
+          'Tension Cord Neutral Axis: High-tensile polyester/aramid cords carry longitudinal tension.',
+          'Compression Rubber Core: Expands laterally when bent around the pulley to lock against sidewalls.'
+        ],
+        tradeoffs: 'Hysteresis flexing losses lower efficiency slightly (93–96%) compared to timing belts, and slight elastic creep occurs.',
+        history: 'Invented in 1917 by John Gates (Gates Rubber Company) using a woven hemp and rubber rope construction.'
+      },
+      {
+        id: 'flat_belt',
+        category: 'pulleys',
+        name: 'Flat-Belt Pulley (Crowned)',
+        short: 'Convex drum crown self-centering a tensioned flat belt',
+        badge: 'PULLEY • CROWNED DRUM',
+        defaults: { force: 40, dim1: 140, dim2: 280, angle: 180 },
+        labels: { force: 'Driver Torque (τ₁)', dim1: 'Driver Dia (D₁)', dim2: 'Driven Dia (D₂)', angle: 'Wrap Angle (θ)' },
+        units: { force: ' N·m', dim1: ' mm', dim2: ' mm', angle: '°' },
+        ranges: { force: [10, 180, 5], dim1: [80, 220, 10], dim2: [140, 380, 10], angle: [120, 210, 5] },
+        formula: 'T₁ / T₂ = exp(μ · θ)  |  Crown Height h ≈ 0.005·D  |  Self-Centering Climb',
+        purpose: 'Transmits high-speed power over long shaft distances using a thin flat belt riding on a subtly convex ("crowned") drum. A misaligned flat belt naturally climbs toward the highest diameter crown!',
+        components: [
+          'Crowned Drum Profile: Slightly larger diameter at the center creates a tension gradient that steers the belt back to center.',
+          'Tight Side (T₁) & Slack Side (T₂): Differential belt tension creates net driving torque.',
+          'Lightened Web Spokes: Reduce rotational inertia at high RPM.'
+        ],
+        tradeoffs: 'Requires higher initial static shaft tension than V-belts because there is no sidewall wedging action.',
+        history: 'Drove the entire 19th-century Industrial Revolution via overhead line-shaft factories before electric unit drives.'
+      },
+      {
+        id: 'timing_pulley',
+        category: 'pulleys',
+        name: 'Timing (Toothed) Pulley',
+        short: 'Positive-engagement cogged belt with zero slip',
+        badge: 'PULLEY • SYNCHRONOUS DRIVE',
+        defaults: { force: 50, dim1: 18, dim2: 36, angle: 20 },
+        labels: { force: 'Driver Torque (τ₁)', dim1: 'Driver Grooves (Z₁)', dim2: 'Driven Grooves (Z₂)', angle: 'Tooth Profile (°)' },
+        units: { force: ' N·m', dim1: ' teeth', dim2: ' teeth', angle: '°' },
+        ranges: { force: [10, 180, 5], dim1: [12, 28, 2], dim2: [18, 48, 2], angle: [15, 25, 1] },
+        formula: 'Slip = 0%  |  Phase Lock: ω₁/ω₂ = Z₂/Z₁  |  η ≈ 98% (Low Pre-Tension)',
+        purpose: 'Combines the quiet, lubrication-free flexibility of a belt with the positive mechanical tooth engagement of a gear—guaranteeing exact angular synchronization (camshafts, CNC axes, 3D printers).',
+        components: [
+          'Curvilinear / Trapezoidal Belt Cogs: Mesh directly into axial pulley grooves to prevent slip.',
+          'Side Guide Flanges: Thin metal rims keep the belt tracked axially on the pulley.',
+          'Fiberglass / Kevlar Tensile Cords: Prevent pitch elongation under load.'
+        ],
+        tradeoffs: 'Cannot slip to absorb sudden shock overloads (teeth can shear if jammed) and generates higher high-frequency tooth-meshing noise.',
+        history: 'Invented in 1946 by Richard Case at Uniroyal for sewing machines and popularized in the 1962 Pontiac Tempest overhead-cam engine.'
+      },
+      {
+        id: 'cone_pulley',
+        category: 'pulleys',
+        name: 'Cone / Step Pulley',
+        short: 'Multi-diameter stepped sheaves for discrete speed ratios',
+        badge: 'PULLEY • VARIABLE RATIO',
+        defaults: { force: 45, dim1: 1, dim2: 3, angle: 180 },
+        labels: { force: 'Motor Torque (τ₁)', dim1: 'Active Step (1–3)', dim2: 'Total Steps', angle: 'Wrap Angle (θ)' },
+        units: { force: ' N·m', dim1: ' (step)', dim2: ' steps', angle: '°' },
+        ranges: { force: [10, 150, 5], dim1: [1, 3, 1], dim2: [3, 3, 1], angle: [150, 180, 5] },
+        formula: 'D₁(i) + D₂(i) ≈ Const  |  Ratio(i) = D₂(i) / D₁(i)',
+        purpose: 'Opposing stepped cones of matched diameters allow an operator to shift a single belt across steps to select discrete high-speed or high-torque gear ratios while keeping total belt length constant.',
+        components: [
+          'Complementary Stepped Diameters: Sized so D₁ + D₂ remains constant across every step, maintaining belt tension.',
+          'Step Transition Shoulders: Smooth chamfers aid manual belt shifting when stopped.',
+          'Spindle & Motor Arbors: Coaxial multi-diameter cast sheaves.'
+        ],
+        tradeoffs: 'Requires stopping the machine to manually shift the belt between steps.',
+        history: 'The standard speed-changing transmission on lathes, drill presses, and milling machines from the 1850s to the present day.'
+      },
+      {
+        id: 'idler_pulley',
+        category: 'pulleys',
+        name: 'Idler / Guide Pulley',
+        short: 'Increases wrap angle (θ) & tensions belt without changing ratio',
+        badge: 'PULLEY • TENSION & WRAP',
+        defaults: { force: 45, dim1: 140, dim2: 240, angle: 215 },
+        labels: { force: 'Driver Torque (τ₁)', dim1: 'Driver Dia (D₁)', dim2: 'Driven Dia (D₂)', angle: 'Wrap Angle (θ)' },
+        units: { force: ' N·m', dim1: ' mm', dim2: ' mm', angle: '°' },
+        ranges: { force: [10, 180, 5], dim1: [100, 200, 10], dim2: [160, 320, 10], angle: [165, 245, 5] },
+        formula: 'VR = D₂ / D₁ (Unchanged)  |  Max Grip ∝ e^(μ·θ)  |  F_idler = 2·T₂·sin(δ/2)',
+        purpose: 'An undriven free-spinning pulley pressed against the slack side of a belt or chain. It does not alter the speed ratio, but increases wrap angle (θ) on the small driver pulley and takes up belt stretch.',
+        components: [
+          'Spring-Loaded Tensioner Arm: Applies calibrated normal force against the slack belt span.',
+          'Double-Sealed Ball Bearing: Spins freely under continuous radial belt load.',
+          'Backside Flat Face: Rides smoothly on the flat back of V-belts or serpentine belts.'
+        ],
+        tradeoffs: 'Adds reverse-bending fatigue cycles to the belt, slightly shortening belt service life.',
+        history: 'Essential in modern automotive serpentine belt drives and industrial conveyor tensioning systems.'
+      }
+    ];
+
+    // =========================================================================
+    // 2. APPLICATION STATE & TELEMETRY
+    // =========================================================================
+    let state = {
+      activeCategory: 'gears',
+      activeMechId: 'spur',
+      playing: true,
+      reversed: false,
+      speed: 1.0,
+      simTime: 0,
+      params: { force: 50, dim1: 16, dim2: 32, angle: 20 },
+      overlays: { vectors: true, callouts: true, pitch: true },
+      mobileCamIdx: 0
+    };
+
+    // =========================================================================
+    // 3. THREE.JS SCENE, LIGHTING, CAMERA & PROCEDURAL CAD BUILDER
+    // =========================================================================
+    let scene, camera, renderer, controls;
+    let mechGroup, vectorGroup, pitchGroup;
+    let activeAnimObjects = [];
+    let calloutAnchors = [];
+    const container = document.getElementById('canvas-container');
+    const calloutLayer = document.getElementById('callout-layer');
+
+    function initThree() {
+      scene = new THREE.Scene();
+
+      const w = container.clientWidth;
+      const h = container.clientHeight;
+      camera = new THREE.PerspectiveCamera(42, w / h, 0.1, 200);
+      camera.position.set(0, 4.2, 10.5);
+
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+      renderer.setSize(w, h);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.15;
+      container.insertBefore(renderer.domElement, calloutLayer);
+
+      controls = new THREE.OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.06;
+      controls.minDistance = 2.2;
+      controls.maxDistance = 26;
+      controls.target.set(0, 0, 0);
+
+      // Studio Three-Point + Blueprint Rim Lighting
+      const ambientLight = new THREE.AmbientLight(0x94a3b8, 0.65);
+      scene.add(ambientLight);
+
+      const keyLight = new THREE.DirectionalLight(0xffffff, 1.35);
+      keyLight.position.set(8, 12, 10);
+      keyLight.castShadow = true;
+      scene.add(keyLight);
+
+      const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.75);
+      rimLight.position.set(-9, 6, -8);
+      scene.add(rimLight);
+
+      const fillLight = new THREE.DirectionalLight(0xf59e0b, 0.35);
+      fillLight.position.set(0, -8, 6);
+      scene.add(fillLight);
+
+      // Subtle Blueprint Floor Reference Grid
+      const gridHelper = new THREE.GridHelper(24, 24, 0x1e293b, 0x0f172a);
+      gridHelper.position.y = -4.2;
+      scene.add(gridHelper);
+
+      mechGroup = new THREE.Group();
+      vectorGroup = new THREE.Group();
+      pitchGroup = new THREE.Group();
+      scene.add(mechGroup);
+      scene.add(vectorGroup);
+      scene.add(pitchGroup);
+
+      window.addEventListener('resize', onWindowResize);
+    }
+
+    function onWindowResize() {
+      if (!container || !renderer || !camera) return;
+      const w = container.clientWidth;
+      const h = container.clientHeight;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+    }
+
+    // Shared Metallic & Industrial Materials
+    const MATS = {
+      steelDriver: new THREE.MeshStandardMaterial({ color: 0x38bdf8, metalness: 0.72, roughness: 0.26 }),
+      steelDriven: new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.78, roughness: 0.28 }),
+      bronze: new THREE.MeshStandardMaterial({ color: 0xd97706, metalness: 0.75, roughness: 0.28 }),
+      darkIron: new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.65, roughness: 0.42 }),
+      shaftChrome: new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.9, roughness: 0.15 }),
+      ropeAmber: new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.1, roughness: 0.75 }),
+      beltRubber: new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.15, roughness: 0.65 }),
+      highlightCyan: new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.45 })
+    };
+
+    // Helper: Build Extruded Involute-Style Gear Mesh
+    function createGearMesh({ teeth = 16, moduleSize = 0.14, thickness = 0.65, helixAngle = 0, material = MATS.steelDriver, boreRadius = 0.35 }) {
+      const pitchRadius = (teeth * moduleSize) / 2;
+      const addendum = moduleSize * 0.92;
+      const dedendum = moduleSize * 1.1;
+      const outerR = pitchRadius + addendum;
+      const rootR = Math.max(boreRadius + 0.18, pitchRadius - dedendum);
+
+      const shape = new THREE.Shape();
+      const step = (Math.PI * 2) / teeth;
+
+      for (let i = 0; i < teeth; i++) {
+        const a0 = i * step;
+        const a1 = a0 + step * 0.18;
+        const a2 = a0 + step * 0.30;
+        const a3 = a0 + step * 0.52;
+        const a4 = a0 + step * 0.64;
+        const a5 = a0 + step;
+
+        const p0 = [Math.cos(a0) * rootR, Math.sin(a0) * rootR];
+        const p1 = [Math.cos(a1) * rootR, Math.sin(a1) * rootR];
+        const p2 = [Math.cos(a2) * outerR, Math.sin(a2) * outerR];
+        const p3 = [Math.cos(a3) * outerR, Math.sin(a3) * outerR];
+        const p4 = [Math.cos(a4) * rootR, Math.sin(a4) * rootR];
+        const p5 = [Math.cos(a5) * rootR, Math.sin(a5) * rootR];
+
+        if (i === 0) shape.moveTo(p0[0], p0[1]);
+        shape.lineTo(p1[0], p1[1]);
+        shape.lineTo(p2[0], p2[1]);
+        shape.lineTo(p3[0], p3[1]);
+        shape.lineTo(p4[0], p4[1]);
+        shape.lineTo(p5[0], p5[1]);
+      }
+
+      // Central Bore Hole
+      const hole = new THREE.Path();
+      hole.absarc(0, 0, boreRadius, 0, Math.PI * 2, false);
+      shape.holes.push(hole);
+
+      const extrudeSettings = {
+        steps: helixAngle !== 0 ? 10 : 1,
+        depth: thickness,
+        bevelEnabled: true,
+        bevelThickness: 0.03,
+        bevelSize: 0.025,
+        bevelSegments: 2
+      };
+
+      const geom = new THREE.ExtrudeGeometry(shape, extrudeSettings);
+      geom.translate(0, 0, -thickness / 2);
+
+      // Apply Helical Twist along Z if helixAngle != 0
+      if (helixAngle !== 0) {
+        const pos = geom.attributes.position;
+        const twistRate = Math.tan((helixAngle * Math.PI) / 180) / Math.max(0.5, pitchRadius);
+        for (let i = 0; i < pos.count; i++) {
+          const x = pos.getX(i);
+          const y = pos.getY(i);
+          const z = pos.getZ(i);
+          const angle = z * twistRate;
+          const cosA = Math.cos(angle);
+          const sinA = Math.sin(angle);
+          pos.setX(i, x * cosA - y * sinA);
+          pos.setY(i, x * sinA + y * cosA);
+        }
+        geom.computeVertexNormals();
+      }
+
+      const group = new THREE.Group();
+      const gearBody = new THREE.Mesh(geom, material);
+      gearBody.castShadow = true;
+      gearBody.receiveShadow = true;
+      group.add(gearBody);
+
+      // Hub Collar + Keyway Notch + Chrome Shaft
+      const hub = new THREE.Mesh(
+        new THREE.CylinderGeometry(boreRadius + 0.16, boreRadius + 0.16, thickness + 0.35, 24),
+        MATS.darkIron
+      );
+      hub.rotation.x = Math.PI / 2;
+      group.add(hub);
+
+      const shaft = new THREE.Mesh(
+        new THREE.CylinderGeometry(boreRadius * 0.92, boreRadius * 0.92, thickness + 1.5, 24),
+        MATS.shaftChrome
+      );
+      shaft.rotation.x = Math.PI / 2;
+      group.add(shaft);
+
+      // Keyway Marker
+      const key = new THREE.Mesh(
+        new THREE.BoxGeometry(0.12, 0.14, thickness + 0.4),
+        MATS.ropeAmber
+      );
+      key.position.set(0, boreRadius, 0);
+      group.add(key);
+
+      return { group, pitchRadius, outerR, rootR };
+    }
+
+    // Helper: Build Internal Ring Gear
+    function createInternalRingMesh({ teeth = 36, moduleSize = 0.14, thickness = 0.65, material = MATS.steelDriven }) {
+      const pitchRadius = (teeth * moduleSize) / 2;
+      const innerTipR = pitchRadius - moduleSize * 0.85;
+      const innerRootR = pitchRadius + moduleSize * 1.05;
+      const outerRimR = innerRootR + 0.48;
+
+      const shape = new THREE.Shape();
+      shape.absarc(0, 0, outerRimR, 0, Math.PI * 2, false);
+
+      // Internal toothed hole (clockwise winding)
+      const hole = new THREE.Path();
+      const step = (Math.PI * 2) / teeth;
+      for (let i = teeth; i > 0; i--) {
+        const a0 = i * step;
+        const a1 = a0 - step * 0.2;
+        const a2 = a0 - step * 0.32;
+        const a3 = a0 - step * 0.54;
+        const a4 = a0 - step * 0.66;
+        const a5 = (i - 1) * step;
+
+        const pts = [
+          [Math.cos(a0) * innerRootR, Math.sin(a0) * innerRootR],
+          [Math.cos(a1) * innerRootR, Math.sin(a1) * innerRootR],
+          [Math.cos(a2) * innerTipR, Math.sin(a2) * innerTipR],
+          [Math.cos(a3) * innerTipR, Math.sin(a3) * innerTipR],
+          [Math.cos(a4) * innerRootR, Math.sin(a4) * innerRootR],
+          [Math.cos(a5) * innerRootR, Math.sin(a5) * innerRootR],
+        ];
+        if (i === teeth) hole.moveTo(pts[0][0], pts[0][1]);
+        pts.slice(1).forEach(p => hole.lineTo(p[0], p[1]));
+      }
+      shape.holes.push(hole);
+
+      const geom = new THREE.ExtrudeGeometry(shape, { depth: thickness, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.02, bevelSegments: 2 });
+      geom.translate(0, 0, -thickness / 2);
+
+      const mesh = new THREE.Mesh(geom, material);
+      mesh.castShadow = true;
+      const group = new THREE.Group();
+      group.add(mesh);
+      return { group, pitchRadius };
+    }
+
+    // Helper: Build Conical Bevel / Miter Gear
+    function createBevelGearMesh({ teeth = 18, pitchRadius = 1.4, coneAngle = Math.PI / 4, spiral = false, material = MATS.steelDriver }) {
+      const group = new THREE.Group();
+      const height = 0.65;
+      const topR = Math.max(0.35, pitchRadius - height * Math.tan(coneAngle));
+
+      const frustum = new THREE.Mesh(
+        new THREE.CylinderGeometry(topR, pitchRadius, height, 32),
+        material
+      );
+      group.add(frustum);
+
+      // Conical Teeth around frustum
+      const toothGeom = new THREE.BoxGeometry(0.13, height * 0.96, 0.22);
+      for (let i = 0; i < teeth; i++) {
+        const theta = (i / teeth) * Math.PI * 2;
+        const midR = (pitchRadius + topR) / 2 + 0.06;
+        const tooth = new THREE.Mesh(toothGeom, material);
+        tooth.position.set(Math.cos(theta) * midR, 0, Math.sin(theta) * midR);
+        tooth.rotation.y = -theta;
+        tooth.rotation.z = coneAngle * 0.65;
+        if (spiral) tooth.rotation.x = 0.35;
+        group.add(tooth);
+      }
+
+      // Back Hub + Shaft
+      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 1.8, 20), MATS.shaftChrome);
+      shaft.position.y = -0.55;
+      group.add(shaft);
+
+      return { group, pitchRadius };
+    }
+
+    // Helper: Build Grooved Pulley Sheave (Flat, V-Belt, Rope, or Timing)
+    function createPulleySheave({ radius = 1.2, width = 0.48, grooveType = 'rope', material = MATS.steelDriven }) {
+      const group = new THREE.Group();
+
+      if (grooveType === 'v_belt') {
+        // Two angled flange halves forming a 36° V-groove
+        const halfW = width * 0.48;
+        const f1 = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius * 0.76, halfW, 36), material);
+        f1.rotation.x = Math.PI / 2;
+        f1.position.z = -halfW * 0.5;
+        const f2 = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.76, radius, halfW, 36), material);
+        f2.rotation.x = Math.PI / 2;
+        f2.position.z = halfW * 0.5;
+        group.add(f1, f2);
+      } else if (grooveType === 'flat_crown') {
+        // Crowned drum: slightly wider radius in center
+        const halfW = width * 0.5;
+        const c1 = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.94, radius * 1.03, halfW, 36), material);
+        c1.rotation.x = Math.PI / 2;
+        c1.position.z = -halfW * 0.5;
+        const c2 = new THREE.Mesh(new THREE.CylinderGeometry(radius * 1.03, radius * 0.94, halfW, 36), material);
+        c2.rotation.x = Math.PI / 2;
+        c2.position.z = halfW * 0.5;
+        group.add(c1, c2);
+      } else if (grooveType === 'timing') {
+        const drum = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, width, 36), material);
+        drum.rotation.x = Math.PI / 2;
+        group.add(drum);
+        // Side Flanges
+        const fl1 = new THREE.Mesh(new THREE.CylinderGeometry(radius + 0.14, radius + 0.14, 0.05, 36), MATS.darkIron);
+        fl1.rotation.x = Math.PI / 2;
+        fl1.position.z = -width * 0.52;
+        const fl2 = fl1.clone();
+        fl2.position.z = width * 0.52;
+        group.add(fl1, fl2);
+        // Axial Teeth
+        const cogCount = Math.max(12, Math.round(radius * 16));
+        const cogGeom = new THREE.BoxGeometry(0.09, 0.09, width * 0.96);
+        for (let i = 0; i < cogCount; i++) {
+          const a = (i / cogCount) * Math.PI * 2;
+          const cog = new THREE.Mesh(cogGeom, MATS.darkIron);
+          cog.position.set(Math.cos(a) * (radius + 0.03), Math.sin(a) * (radius + 0.03), 0);
+          cog.rotation.z = a;
+          group.add(cog);
+        }
+      } else {
+        // Standard Rope Sheave with Flanges
+        const core = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.86, radius * 0.86, width, 36), material);
+        core.rotation.x = Math.PI / 2;
+        const r1 = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, 0.08, 36), MATS.darkIron);
+        r1.rotation.x = Math.PI / 2;
+        r1.position.z = -width * 0.42;
+        const r2 = r1.clone();
+        r2.position.z = width * 0.42;
+        group.add(core, r1, r2);
+      }
+
+      // Bearing Hub & Spokes
+      const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, width + 0.24, 24), MATS.shaftChrome);
+      hub.rotation.x = Math.PI / 2;
+      group.add(hub);
+
+      // Visual Rotation Marker Spoke
+      const spoke = new THREE.Mesh(new THREE.BoxGeometry(radius * 1.65, 0.1, width * 0.6), MATS.darkIron);
+      group.add(spoke);
+
+      return group;
+    }
+
+    // Helper: Create 3D Force Vector Arrow with Glow Cone
+    function addForceArrow(origin, dir, length, hexColor, labelText = '') {
+      if (!state.overlays.vectors || length < 0.08) return;
+      const normDir = dir.clone().normalize();
+      const clampedLen = Math.min(3.4, Math.max(0.45, length));
+      const arrow = new THREE.ArrowHelper(normDir, origin, clampedLen, hexColor, 0.34, 0.2);
+      vectorGroup.add(arrow);
+    }
+
+    // Helper: Add Pitch Circle Ring Overlay
+    function addPitchCircle(center, radius, rotX = 0, rotY = 0, color = 0x38bdf8) {
+      if (!state.overlays.pitch) return;
+      const ringGeom = new THREE.RingGeometry(radius - 0.025, radius + 0.025, 64);
+      const ringMat = new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide, transparent: true, opacity: 0.65 });
+      const ring = new THREE.Mesh(ringGeom, ringMat);
+      ring.position.copy(center);
+      ring.rotation.set(rotX, rotY, 0);
+      pitchGroup.add(ring);
+    }
+
+    // Helper: Register 3D Callout Pin
+    function registerCallout(worldVec3, title, detail) {
+      calloutAnchors.push({ pos: worldVec3.clone(), title, detail });
+    }
+
+    // =========================================================================
+    // 4. BUILD ACTIVE 3D SCENE & COMPUTE REAL-TIME PHYSICS TELEMETRY
+    // =========================================================================
+    function rebuildActiveScene() {
+      // Clear previous meshes
+      while (mechGroup.children.length) mechGroup.remove(mechGroup.children[0]);
+      while (vectorGroup.children.length) vectorGroup.remove(vectorGroup.children[0]);
+      while (pitchGroup.children.length) pitchGroup.remove(pitchGroup.children[0]);
+      activeAnimObjects = [];
+      calloutAnchors = [];
+
+      const id = state.activeMechId;
+      const { force, dim1, dim2, angle } = state.params;
+      const mod = 0.13;
+
+      // Default telemetry outputs
+      let ma = 1, eff = 0.98, f1 = 0, f2 = 0, f3 = 0, outVal = 0;
+      let f1Label = 'Tangential Force (Fₜ)', f2Label = 'Radial Load (Fᵣ)', f3Label = 'Axial Thrust (Fₐ)', outLabel = 'Output Torque (τ₂)';
+      let f1Unit = ' N', f2Unit = ' N', f3Unit = ' N', outUnit = ' N·m';
+
+      // -----------------------------------------------------------------------
+      // GEAR SCENES (1 - 9)
+      // -----------------------------------------------------------------------
+      if (id === 'spur' || id === 'helical' || id === 'herringbone') {
+        const z1 = dim1;
+        const z2 = dim2;
+        const ratio = z2 / z1;
+        const r1 = (z1 * mod) / 2;
+        const r2 = (z2 * mod) / 2;
+        const centerDist = r1 + r2;
+        const x1 = -centerDist * 0.55;
+        const x2 = centerDist * 0.45;
+        const meshPt = new THREE.Vector3(x1 + r1, 0, 0);
+
+        if (id === 'spur') {
+          const g1 = createGearMesh({ teeth: z1, moduleSize: mod, thickness: 0.7, helixAngle: 0, material: MATS.steelDriver });
+          const g2 = createGearMesh({ teeth: z2, moduleSize: mod, thickness: 0.7, helixAngle: 0, material: MATS.steelDriven });
+          g1.group.position.set(x1, 0, 0);
+          g2.group.position.set(x2, 0, 0);
+          g2.group.rotation.z = Math.PI / z2;
+          mechGroup.add(g1.group, g2.group);
+          activeAnimObjects.push({ obj: g1.group, axis: 'z', speedRatio: 1 }, { obj: g2.group, axis: 'z', speedRatio: -1 / ratio });
+
+          const alphaRad = (angle * Math.PI) / 180;
+          f1 = force / Math.max(0.05, r1 * 0.1); // Tangential Ft (N)
+          f2 = f1 * Math.tan(alphaRad); // Radial Fr (N)
+          f3 = 0;
+          eff = 0.985;
+          outVal = force * ratio * eff;
+
+          addForceArrow(meshPt, new THREE.Vector3(0, 1, 0), f1 / 140, 0x10b981);
+          addForceArrow(meshPt, new THREE.Vector3(-1, 0, 0), f2 / 140, 0xf59e0b);
+          addPitchCircle(new THREE.Vector3(x1, 0, 0.4), r1);
+          addPitchCircle(new THREE.Vector3(x2, 0, 0.4), r2, 0, 0, 0xf59e0b);
+
+          registerCallout(new THREE.Vector3(x1, r1 + 0.15, 0.35), 'Addendum / Tooth Tip', 'Involute flank top');
+          registerCallout(meshPt.clone().add(new THREE.Vector3(0, 0, 0.42)), 'Pitch Point', `Pressure angle α = ${angle}°`);
+          registerCallout(new THREE.Vector3(x2, 0.38, 0.45), 'Keyway & Hub', 'Transfers shaft torque');
+        } else if (id === 'helical') {
+          const g1 = createGearMesh({ teeth: z1, moduleSize: mod, thickness: 0.85, helixAngle: angle, material: MATS.steelDriver });
+          const g2 = createGearMesh({ teeth: z2, moduleSize: mod, thickness: 0.85, helixAngle: -angle, material: MATS.steelDriven });
+          g1.group.position.set(x1, 0, 0);
+          g2.group.position.set(x2, 0, 0);
+          mechGroup.add(g1.group, g2.group);
+          activeAnimObjects.push({ obj: g1.group, axis: 'z', speedRatio: 1 }, { obj: g2.group, axis: 'z', speedRatio: -1 / ratio });
+
+          const betaRad = (angle * Math.PI) / 180;
+          const alphaN = (20 * Math.PI) / 180;
+          f1 = force / Math.max(0.05, r1 * 0.1);
+          f2 = (f1 * Math.tan(alphaN)) / Math.cos(betaRad);
+          f3 = f1 * Math.tan(betaRad);
+          eff = 0.97;
+          outVal = force * ratio * eff;
+
+          addForceArrow(meshPt, new THREE.Vector3(0, 1, 0), f1 / 140, 0x10b981);
+          addForceArrow(meshPt, new THREE.Vector3(-1, 0, 0), f2 / 140, 0xf59e0b);
+          addForceArrow(meshPt, new THREE.Vector3(0, 0, 1), f3 / 140, 0xef4444); // Axial Thrust!
+          addPitchCircle(new THREE.Vector3(x1, 0, 0.48), r1);
+          addPitchCircle(new THREE.Vector3(x2, 0, 0.48), r2, 0, 0, 0xf59e0b);
+
+          registerCallout(new THREE.Vector3(x1, r1, 0.42), `Helix Angle β = ${angle}°`, 'Gradual sweeping tooth contact');
+          registerCallout(meshPt.clone().add(new THREE.Vector3(0, 0, 1.1)), 'Axial Thrust (Fa)', 'Requires shaft thrust bearings');
+        } else {
+          // Herringbone / Double Helical
+          const halfT = 0.46;
+          const g1L = createGearMesh({ teeth: z1, moduleSize: mod, thickness: halfT, helixAngle: angle, material: MATS.steelDriver });
+          const g1R = createGearMesh({ teeth: z1, moduleSize: mod, thickness: halfT, helixAngle: -angle, material: MATS.steelDriver });
+          g1L.group.position.z = -halfT * 0.52;
+          g1R.group.position.z = halfT * 0.52;
+          const g1 = new THREE.Group();
+          g1.add(g1L.group, g1R.group);
+          g1.position.set(x1, 0, 0);
+
+          const g2L = createGearMesh({ teeth: z2, moduleSize: mod, thickness: halfT, helixAngle: -angle, material: MATS.steelDriven });
+          const g2R = createGearMesh({ teeth: z2, moduleSize: mod, thickness: halfT, helixAngle: angle, material: MATS.steelDriven });
+          g2L.group.position.z = -halfT * 0.52;
+          g2R.group.position.z = halfT * 0.52;
+          const g2 = new THREE.Group();
+          g2.add(g2L.group, g2R.group);
+          g2.position.set(x2, 0, 0);
+
+          mechGroup.add(g1, g2);
+          activeAnimObjects.push({ obj: g1, axis: 'z', speedRatio: 1 }, { obj: g2, axis: 'z', speedRatio: -1 / ratio });
+
+          const betaRad = (angle * Math.PI) / 180;
+          f1 = force / Math.max(0.05, r1 * 0.1);
+          f2 = f1 * Math.tan((20 * Math.PI) / 180) / Math.cos(betaRad);
+          f3 = 0; // Net axial thrust canceled!
+          eff = 0.975;
+          outVal = force * ratio * eff;
+
+          addForceArrow(meshPt, new THREE.Vector3(0, 1, 0), f1 / 140, 0x10b981);
+          addForceArrow(meshPt, new THREE.Vector3(-1, 0, 0), f2 / 140, 0xf59e0b);
+          // Opposing internal thrust arrows
+          const faMag = (f1 * Math.tan(betaRad)) / 180;
+          addForceArrow(meshPt.clone().add(new THREE.Vector3(0, 0, -0.35)), new THREE.Vector3(0, 0, 1), faMag, 0xef4444);
+          addForceArrow(meshPt.clone().add(new THREE.Vector3(0, 0, 0.35)), new THREE.Vector3(0, 0, -1), faMag, 0xef4444);
+
+          registerCallout(new THREE.Vector3(x1, r1 + 0.1, 0), 'Chevron V-Apex', 'Opposing helices cancel Fa = 0');
+          registerCallout(meshPt, 'Balanced Mesh', 'Zero external thrust bearing load');
+        }
+        ma = ratio;
+      }
+
+      else if (id === 'internal') {
+        const z1 = dim1;
+        const z2 = Math.max(z1 + 12, dim2);
+        const ratio = z2 / z1;
+        const r1 = (z1 * mod) / 2;
+        const r2 = (z2 * mod) / 2;
+        const offset = r2 - r1;
+
+        const ring = createInternalRingMesh({ teeth: z2, moduleSize: mod, thickness: 0.72 });
+        const pinion = createGearMesh({ teeth: z1, moduleSize: mod, thickness: 0.72, material: MATS.steelDriver });
+        pinion.group.position.set(offset, 0, 0);
+
+        mechGroup.add(ring.group, pinion.group);
+        activeAnimObjects.push({ obj: pinion.group, axis: 'z', speedRatio: 1 }, { obj: ring.group, axis: 'z', speedRatio: 1 / ratio });
+
+        const meshPt = new THREE.Vector3(r2, 0, 0);
+        f1 = force / Math.max(0.05, r1 * 0.1);
+        f2 = f1 * Math.tan((angle * Math.PI) / 180);
+        f3 = 0;
+        ma = ratio;
+        eff = 0.985;
+        outVal = force * ratio * eff;
+
+        addForceArrow(meshPt, new THREE.Vector3(0, 1, 0), f1 / 140, 0x10b981);
+        addForceArrow(meshPt, new THREE.Vector3(-1, 0, 0), f2 / 140, 0xf59e0b);
+        addPitchCircle(new THREE.Vector3(0, 0, 0.42), r2, 0, 0, 0xf59e0b);
+        addPitchCircle(new THREE.Vector3(offset, 0, 0.42), r1, 0, 0, 0x38bdf8);
+
+        registerCallout(new THREE.Vector3(0, r2 + 0.35, 0.35), 'Internal Ring Rim', 'Same rotational direction as pinion');
+        registerCallout(meshPt.clone().add(new THREE.Vector3(0, 0, 0.4)), 'Concave-Convex Mesh', 'High contact ratio & compact center distance');
+      }
+
+      else if (id === 'bevel' || id === 'miter' || id === 'hypoid') {
+        const z1 = dim1;
+        const z2 = id === 'miter' ? dim1 : dim2;
+        const ratio = z2 / z1;
+        const r1 = Math.max(0.75, (z1 * 0.085));
+        const r2 = Math.max(0.85, (z2 * 0.085));
+        const isSpiral = id === 'hypoid';
+        const offsetY = id === 'hypoid' ? -0.58 : 0;
+
+        const g1 = createBevelGearMesh({ teeth: z1, pitchRadius: r1, coneAngle: Math.atan2(r1, r2), spiral: isSpiral, material: MATS.steelDriver });
+        g1.group.rotation.z = -Math.PI / 2;
+        g1.group.position.set(-r2 * 0.95, offsetY, 0);
+
+        const g2 = createBevelGearMesh({ teeth: z2, pitchRadius: r2, coneAngle: Math.atan2(r2, r1), spiral: isSpiral, material: MATS.steelDriven });
+        g2.group.position.set(0, -r1 * 0.95, 0);
+
+        mechGroup.add(g1.group, g2.group);
+        activeAnimObjects.push({ obj: g1.group, axis: 'x', speedRatio: 1 }, { obj: g2.group, axis: 'y', speedRatio: -1 / ratio });
+
+        const meshPt = new THREE.Vector3(-r2 * 0.65, offsetY - r1 * 0.55, 0.45);
+        const alphaRad = (angle * Math.PI) / 180;
+        const gamma1 = Math.atan2(z1, z2);
+        f1 = force / Math.max(0.05, r1 * 0.1);
+        f2 = f1 * Math.tan(alphaRad) * Math.cos(gamma1);
+        f3 = f1 * Math.tan(alphaRad) * Math.sin(gamma1);
+        ma = ratio;
+        eff = id === 'hypoid' ? 0.94 : 0.975;
+        outVal = force * ratio * eff;
+
+        addForceArrow(meshPt, new THREE.Vector3(0, 0, 1), f1 / 140, 0x10b981);
+        addForceArrow(meshPt, new THREE.Vector3(0, 1, 0), f2 / 140, 0xf59e0b);
+        addForceArrow(meshPt, new THREE.Vector3(-1, 0, 0), f3 / 140, 0xef4444);
+
+        if (id === 'hypoid') {
+          registerCallout(new THREE.Vector3(-r2 * 0.95, offsetY, 0), 'Hypoid Pinion Offset (e)', 'Non-intersecting axis lowers driveline');
+          registerCallout(new THREE.Vector3(0, -r1 * 0.95, r2), 'Spiral Ring Gear', 'Lengthwise sliding + rolling action');
+        } else {
+          registerCallout(new THREE.Vector3(0, 0, 0), 'Pitch Cone Apex', 'Intersecting 90° shaft axes');
+          registerCallout(meshPt, id === 'miter' ? '45° Miter Cone' : 'Tapered Bevel Teeth', 'Generates axial thrust away from apex');
+        }
+      }
+
+      else if (id === 'worm') {
+        const starts = dim1;
+        const z2 = dim2;
+        const ratio = z2 / starts;
+        const wheelR = (z2 * 0.11) / 2;
+
+        // Worm Wheel (Bronze)
+        const wheel = createGearMesh({ teeth: z2, moduleSize: 0.11, thickness: 0.55, helixAngle: angle, material: MATS.bronze });
+        wheel.group.position.set(0, -0.45, 0);
+
+        // Worm Screw (Steel) positioned above wheel
+        const wormGroup = new THREE.Group();
+        const wormY = wheelR - 0.32;
+        wormGroup.position.set(0, wormY, 0);
+        const core = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 3.4, 24), MATS.shaftChrome);
+        core.rotation.z = Math.PI / 2;
+        wormGroup.add(core);
+
+        // Helical Screw Threads
+        const threadCount = 9;
+        for (let i = -4; i <= 4; i++) {
+          const ring = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.085, 12, 28), MATS.steelDriver);
+          ring.rotation.y = Math.PI / 2 + 0.16;
+          ring.position.x = i * 0.28;
+          wormGroup.add(ring);
+        }
+
+        mechGroup.add(wheel.group, wormGroup);
+        activeAnimObjects.push({ obj: wormGroup, axis: 'x', speedRatio: 2.5 }, { obj: wheel.group, axis: 'z', speedRatio: -2.5 / ratio });
+
+        const leadRad = (angle * Math.PI) / 180;
+        const frictionRad = (6.5 * Math.PI) / 180; // Bronze-on-steel friction angle
+        eff = Math.min(0.92, Math.tan(leadRad) / Math.tan(leadRad + frictionRad));
+        ma = ratio;
+        f1 = force / 0.045;
+        f2 = f1 * Math.tan((20 * Math.PI) / 180);
+        f3 = f1 / Math.max(0.15, Math.tan(leadRad));
+        outVal = force * ratio * eff;
+
+        const meshPt = new THREE.Vector3(0, wormY - 0.35, 0.35);
+        addForceArrow(meshPt, new THREE.Vector3(1, 0, 0), f1 / 180, 0x10b981);
+        addForceArrow(meshPt, new THREE.Vector3(0, -1, 0), f2 / 180, 0xf59e0b);
+        addForceArrow(new THREE.Vector3(1.6, wormY, 0), new THREE.Vector3(1, 0, 0), f3 / 450, 0xef4444);
+
+        registerCallout(new THREE.Vector3(-1.1, wormY + 0.45, 0), 'Hardened Steel Worm', `${starts}-start screw thread`);
+        registerCallout(new THREE.Vector3(0, -0.45 - wheelR, 0.3), 'Phosphor-Bronze Wheel', angle < 7.5 ? 'Self-Locking (λ < φ)' : 'Back-Drivable (λ > φ)');
+      }
+
+      else if (id === 'rack') {
+        const z1 = dim1;
+        const modR = dim2 / 140;
+        const r1 = (z1 * modR) / 2;
+
+        const pinion = createGearMesh({ teeth: z1, moduleSize: modR, thickness: 0.65, material: MATS.steelDriver });
+        pinion.group.position.set(0, r1 + 0.25, 0);
+
+        // Linear Rack Bar
+        const rackGroup = new THREE.Group();
+        const rackLen = 6.8;
+        const baseBar = new THREE.Mesh(new THREE.BoxGeometry(rackLen, 0.38, 0.68), MATS.darkIron);
+        baseBar.position.y = -0.19;
+        rackGroup.add(baseBar);
+
+        const rackTeethCount = Math.floor(rackLen / (Math.PI * modR));
+        const rToothGeom = new THREE.BoxGeometry(modR * 1.45, modR * 1.8, 0.65);
+        for (let i = -rackTeethCount / 2; i <= rackTeethCount / 2; i++) {
+          const rt = new THREE.Mesh(rToothGeom, MATS.steelDriven);
+          rt.position.set(i * Math.PI * modR, modR * 0.85, 0);
+          rackGroup.add(rt);
+        }
+
+        mechGroup.add(pinion.group, rackGroup);
+        activeAnimObjects.push({ obj: pinion.group, axis: 'z', speedRatio: 1, oscillating: true, r1 });
+        activeAnimObjects.push({ obj: rackGroup, axis: 'rack_x', speedRatio: 1, r1 });
+
+        const alphaRad = (angle * Math.PI) / 180;
+        f1 = force / Math.max(0.05, r1 * 0.1);
+        f2 = f1 * Math.tan(alphaRad);
+        f3 = 0;
+        ma = 1 / (r1 * 0.1);
+        eff = 0.97;
+        outVal = f1 * eff;
+        outLabel = 'Linear Rack Force';
+        outUnit = ' N';
+
+        const meshPt = new THREE.Vector3(0, 0.25, 0.35);
+        addForceArrow(meshPt, new THREE.Vector3(-1, 0, 0), f1 / 140, 0x10b981);
+        addForceArrow(meshPt, new THREE.Vector3(0, -1, 0), f2 / 140, 0xf59e0b);
+        addPitchCircle(new THREE.Vector3(0, r1 + 0.25, 0.38), r1);
+
+        registerCallout(new THREE.Vector3(0, r1 * 2 + 0.35, 0.35), 'Rotary Pinion', 'Converts shaft torque to linear motion');
+        registerCallout(new THREE.Vector3(2.4, -0.25, 0.35), 'Toothed Linear Rack', 'Infinite-radius conjugate gear');
+      }
+
+      // -----------------------------------------------------------------------
+      // PULLEY SCENES (10 - 19)
+      // -----------------------------------------------------------------------
+      else if (id === 'fixed_pulley' || id === 'movable_pulley' || id === 'compound_pulley' || id === 'block_tackle') {
+        f1Label = 'Effort Force (F_in)';
+        f2Label = 'Anchor Reaction';
+        f3Label = 'Friction Loss';
+        outLabel = 'Payload Lifted (W)';
+        outUnit = ' N';
+
+        // Overhead Structural I-Beam
+        const beam = new THREE.Mesh(new THREE.BoxGeometry(6.5, 0.28, 0.8), MATS.darkIron);
+        beam.position.set(0, 3.2, 0);
+        mechGroup.add(beam);
+
+        const r = (dim1 / 200) * 0.95;
+
+        if (id === 'fixed_pulley') {
+          const sheave = createPulleySheave({ radius: r, width: 0.42, grooveType: 'rope', material: MATS.steelDriver });
+          sheave.position.set(0, 2.1, 0);
+          const bracket = new THREE.Mesh(new THREE.BoxGeometry(0.24, 1.1, 0.56), MATS.darkIron);
+          bracket.position.set(0, 2.65, 0);
+          mechGroup.add(sheave, bracket);
+
+          // Left Load + Right Effort Rope
+          const loadBox = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.9, 1.1), MATS.bronze);
+          loadBox.position.set(-r, -1.2, 0);
+          const ropeL = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 3.3, 12), MATS.ropeAmber);
+          ropeL.position.set(-r, 0.45, 0);
+          const ropeR = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 3.6, 12), MATS.ropeAmber);
+          ropeR.position.set(r, 0.3, 0);
+          mechGroup.add(loadBox, ropeL, ropeR);
+
+          activeAnimObjects.push({ obj: sheave, axis: 'z', speedRatio: 1, oscillating: true });
+          activeAnimObjects.push({ obj: loadBox, axis: 'bob_y', amp: 0.45, phase: 0 });
+
+          ma = 1.0;
+          eff = 0.96;
+          f1 = force / eff;
+          f2 = f1 + force;
+          f3 = f1 - force;
+          outVal = force;
+
+          addForceArrow(new THREE.Vector3(r, -1.2, 0), new THREE.Vector3(0, -1, 0), f1 / 120, 0x10b981);
+          addForceArrow(new THREE.Vector3(-r, -1.65, 0), new THREE.Vector3(0, -1, 0), force / 120, 0x38bdf8);
+          addForceArrow(new THREE.Vector3(0, 3.1, 0), new THREE.Vector3(0, 1, 0), f2 / 220, 0xf59e0b);
+
+          registerCallout(new THREE.Vector3(0, 2.9, 0.3), 'Fixed Anchor Clevis', 'Bears 2× load tension (T₁ + T₂)');
+          registerCallout(new THREE.Vector3(r + 0.15, 0.4, 0), 'Hauling Line (Effort)', 'MA = 1 (Redirects pull downward)');
+        }
+
+        else if (id === 'movable_pulley') {
+          const sheave = createPulleySheave({ radius: r, width: 0.42, grooveType: 'rope', material: MATS.steelDriver });
+          sheave.position.set(0, -0.3, 0);
+          const loadBox = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.95, 1.2), MATS.bronze);
+          loadBox.position.set(0, -1.6, 0);
+          const hanger = new THREE.Mesh(new THREE.BoxGeometry(0.22, 1.1, 0.56), MATS.darkIron);
+          hanger.position.set(0, -0.85, 0);
+
+          const ropeL = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 3.5, 12), MATS.ropeAmber);
+          ropeL.position.set(-r, 1.45, 0);
+          const ropeR = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 4.2, 12), MATS.ropeAmber);
+          ropeR.position.set(r, 1.8, 0);
+
+          const carrier = new THREE.Group();
+          carrier.add(sheave, loadBox, hanger);
+          mechGroup.add(carrier, ropeL, ropeR);
+
+          activeAnimObjects.push({ obj: sheave, axis: 'z', speedRatio: -1, oscillating: true });
+          activeAnimObjects.push({ obj: carrier, axis: 'bob_y', amp: 0.4, phase: 0 });
+
+          const spreadRad = (angle * Math.PI) / 180;
+          ma = 2 * Math.cos(spreadRad / 2);
+          eff = 0.96;
+          f1 = force / (ma * eff);
+          f2 = f1;
+          f3 = (force / ma) * (1 - eff);
+          outVal = force;
+
+          addForceArrow(new THREE.Vector3(r, 2.2, 0), new THREE.Vector3(0, 1, 0), f1 / 90, 0x10b981);
+          addForceArrow(new THREE.Vector3(-r, 2.8, 0), new THREE.Vector3(0, 1, 0), f2 / 90, 0xf59e0b);
+          addForceArrow(new THREE.Vector3(0, -2.1, 0), new THREE.Vector3(0, -1, 0), force / 140, 0x38bdf8);
+
+          registerCallout(new THREE.Vector3(-r, 3.0, 0), 'Dead-End Anchor', 'Supports 50% of payload');
+          registerCallout(new THREE.Vector3(0, -0.3, 0.35), 'Traveling Sheave', 'MA = 2 (Halves effort force)');
+        }
+
+        else {
+          // Compound Pulley & Block-and-Tackle
+          const falls = id === 'compound_pulley' ? dim2 : dim2;
+          const pairs = Math.floor(falls / 2);
+          const spacing = 0.36;
+
+          const upperBlock = new THREE.Group();
+          upperBlock.position.set(0, 2.1, 0);
+          const lowerBlock = new THREE.Group();
+          lowerBlock.position.set(0, -0.6, 0);
+
+          for (let i = 0; i < pairs; i++) {
+            const zOff = (i - (pairs - 1) / 2) * spacing;
+            const sUp = createPulleySheave({ radius: r * 0.85, width: 0.24, grooveType: 'rope', material: MATS.steelDriver });
+            sUp.position.z = zOff;
+            upperBlock.add(sUp);
+
+            const sLo = createPulleySheave({ radius: r * 0.85, width: 0.24, grooveType: 'rope', material: MATS.steelDriven });
+            sLo.position.z = zOff;
+            lowerBlock.add(sLo);
+
+            // Vertical Supporting Falls
+            const fL = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 2.7, 10), MATS.ropeAmber);
+            fL.position.set(-r * 0.8, 0.75, zOff);
+            const fR = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 2.7, 10), MATS.ropeAmber);
+            fR.position.set(r * 0.8, 0.75, zOff);
+            mechGroup.add(fL, fR);
+          }
+
+          // Block Cheek Frames & Payload
+          const frameUp = new THREE.Mesh(new THREE.BoxGeometry(0.35, 1.1, pairs * spacing + 0.35), MATS.darkIron);
+          frameUp.position.y = 0.45;
+          upperBlock.add(frameUp);
+
+          const frameLo = new THREE.Mesh(new THREE.BoxGeometry(0.35, 1.1, pairs * spacing + 0.35), MATS.darkIron);
+          frameLo.position.y = -0.45;
+          const payload = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.0, 1.4), MATS.bronze);
+          payload.position.y = -1.45;
+          lowerBlock.add(frameLo, payload);
+
+          // Hauling Line
+          const haul = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 3.6, 10), MATS.ropeAmber);
+          haul.position.set(r * 1.15, 0.3, 0);
+          mechGroup.add(upperBlock, lowerBlock, haul);
+
+          activeAnimObjects.push({ obj: lowerBlock, axis: 'bob_y', amp: 0.35, phase: 0 });
+
+          ma = falls;
+          const lossPerSheave = id === 'block_tackle' ? angle / 100 : (100 - angle) / (100 * falls);
+          eff = Math.pow(1 - Math.max(0.01, lossPerSheave), falls);
+          f1 = force / (ma * eff);
+          f2 = force + f1;
+          f3 = f1 * ma * (1 - eff);
+          outVal = force;
+
+          addForceArrow(new THREE.Vector3(r * 1.15, -1.2, 0), new THREE.Vector3(0, -1, 0), f1 / 80, 0x10b981);
+          addForceArrow(new THREE.Vector3(0, -2.55, 0), new THREE.Vector3(0, -1, 0), force / 250, 0x38bdf8);
+          addForceArrow(new THREE.Vector3(0, 3.1, 0), new THREE.Vector3(0, 1, 0), f2 / 300, 0xf59e0b);
+
+          registerCallout(new THREE.Vector3(0, 2.6, 0.6), 'Crown Block (Fixed)', `${falls} active supporting rope falls`);
+          registerCallout(new THREE.Vector3(0, -1.0, 0.6), 'Traveling Fall Block', `Ideal MA = ${falls}:1`);
+        }
+      }
+
+      else if (id === 'swivel_eye') {
+        f1Label = 'Line Tension (T)';
+        f2Label = 'Side Fleet Load';
+        f3Label = 'Swivel Twist Moment';
+        outLabel = 'Fixed Eye Twist';
+        outUnit = ' N·m';
+
+        const beam = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.28, 0.8), MATS.darkIron);
+        beam.position.set(0, 3.1, 0);
+        mechGroup.add(beam);
+
+        const fleetRad = (dim2 * Math.PI) / 180;
+        const r = (dim1 / 200) * 0.9;
+
+        // LEFT: SWIVEL EYE PULLEY (Rotates smoothly to align with fleet angle!)
+        const swivelRig = new THREE.Group();
+        swivelRig.position.set(-2.0, 2.0, 0);
+        swivelRig.rotation.y = fleetRad;
+        const sWheel = createPulleySheave({ radius: r, width: 0.4, grooveType: 'rope', material: MATS.steelDriver });
+        const swivelRing = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.06, 12, 24), MATS.shaftChrome);
+        swivelRing.position.y = 0.85;
+        const swivelCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.35, 16), MATS.ropeAmber);
+        swivelCollar.position.y = 0.58;
+        swivelRig.add(sWheel, swivelRing, swivelCollar);
+
+        // RIGHT: FIXED EYE PULLEY (Locked at 0° Y-rotation, experiences twisting moment)
+        const fixedRig = new THREE.Group();
+        fixedRig.position.set(2.0, 2.0, 0);
+        const fWheel = createPulleySheave({ radius: r, width: 0.4, grooveType: 'rope', material: MATS.steelDriven });
+        const fixedLoop = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.75, 0.14), MATS.darkIron);
+        fixedLoop.position.y = 0.72;
+        fixedRig.add(fWheel, fixedLoop);
+
+        mechGroup.add(swivelRig, fixedRig);
+        activeAnimObjects.push({ obj: sWheel, axis: 'z', speedRatio: 1 }, { obj: fWheel, axis: 'z', speedRatio: 1 });
+
+        ma = 1.0;
+        eff = 0.97;
+        f1 = force;
+        f2 = force * Math.sin(fleetRad);
+        f3 = 0; // Swivel eliminates twisting moment!
+        outVal = force * r * 0.15 * Math.sin(fleetRad);
+
+        addForceArrow(new THREE.Vector3(-2.0, 0.9, 0.3), new THREE.Vector3(Math.sin(fleetRad), -1, 0.4), f1 / 150, 0x10b981);
+        addForceArrow(new THREE.Vector3(2.0, 0.9, 0.3), new THREE.Vector3(Math.sin(fleetRad), -1, 0.4), f1 / 150, 0xf59e0b);
+        addForceArrow(new THREE.Vector3(2.0, 2.75, 0), new THREE.Vector3(0, 0, 1), outVal / 8, 0xef4444);
+
+        registerCallout(new THREE.Vector3(-2.0, 2.95, 0), '360° Swivel Eye Collar', 'Self-aligns; eliminates rope twist (M = 0)');
+        registerCallout(new THREE.Vector3(2.0, 2.95, 0), 'Rigid Fixed Eye', 'Resists rotation; induces side-cheek wear');
+      }
+
+      else if (id === 'v_belt' || id === 'flat_belt' || id === 'timing_pulley' || id === 'cone_pulley' || id === 'idler_pulley') {
+        f1Label = 'Tight Tension (T₁)';
+        f2Label = 'Slack Tension (T₂)';
+        f3Label = 'Normal Wedge / Grip';
+        outLabel = 'Output Torque (τ₂)';
+        outUnit = ' N·m';
+
+        if (id === 'cone_pulley') {
+          const activeStep = dim1; // 1, 2, or 3
+          const steps = [
+            { r1: 0.55, r2: 1.45, z: -0.65 },
+            { r1: 1.00, r2: 1.00, z: 0.0 },
+            { r1: 1.45, r2: 0.55, z: 0.65 }
+          ];
+          const driverCone = new THREE.Group();
+          driverCone.position.set(-2.1, 0, 0);
+          const drivenCone = new THREE.Group();
+          drivenCone.position.set(2.1, 0, 0);
+
+          steps.forEach((st, idx) => {
+            const s1 = createPulleySheave({
+              radius: st.r1,
+              width: 0.55,
+              grooveType: 'flat_crown',
+              material: idx + 1 === activeStep ? MATS.steelDriver : MATS.darkIron
+            });
+            s1.position.z = st.z;
+            driverCone.add(s1);
+
+            const s2 = createPulleySheave({
+              radius: st.r2,
+              width: 0.55,
+              grooveType: 'flat_crown',
+              material: idx + 1 === activeStep ? MATS.bronze : MATS.steelDriven
+            });
+            s2.position.z = st.z;
+            drivenCone.add(s2);
+          });
+
+          const cur = steps[activeStep - 1];
+          const ratio = cur.r2 / cur.r1;
+          const beltLoop = new THREE.Mesh(
+            new THREE.BoxGeometry(4.2, (cur.r1 + cur.r2) * 1.02, 0.36),
+            new THREE.MeshBasicMaterial({ color: 0x38bdf8, wireframe: true })
+          );
+          beltLoop.position.set(0, 0, cur.z);
+
+          mechGroup.add(driverCone, drivenCone, beltLoop);
+          activeAnimObjects.push({ obj: driverCone, axis: 'z', speedRatio: 1.4 }, { obj: drivenCone, axis: 'z', speedRatio: 1.4 / ratio });
+
+          ma = ratio;
+          eff = 0.95;
+          f1 = (force / (cur.r1 * 0.1)) * 1.45;
+          f2 = f1 * 0.32;
+          f3 = (f1 + f2) * 0.85;
+          outVal = force * ratio * eff;
+
+          addForceArrow(new THREE.Vector3(0, cur.r1, cur.z), new THREE.Vector3(-1, 0, 0), f1 / 200, 0x10b981);
+          addForceArrow(new THREE.Vector3(0, -cur.r1, cur.z), new THREE.Vector3(1, 0, 0), f2 / 200, 0xf59e0b);
+
+          registerCallout(new THREE.Vector3(-2.1, 1.55, 0.65), 'Stepped Driver Cone', `Active Step ${activeStep} (Ratio ${ratio.toFixed(2)}:1)`);
+          registerCallout(new THREE.Vector3(2.1, 1.55, -0.65), 'Complementary Driven Cone', 'D₁ + D₂ ≈ Constant belt length');
+        } else {
+          // Standard 2-Pulley Belt Drives (V-Belt, Flat-Belt, Timing, Idler)
+          const r1 = id === 'timing_pulley' ? (dim1 * 0.055) : (dim1 / 200) * 1.1;
+          const r2 = id === 'timing_pulley' ? (dim2 * 0.055) : (dim2 / 200) * 1.1;
+          const ratio = r2 / r1;
+          const grooveMap = { v_belt: 'v_belt', flat_belt: 'flat_crown', timing_pulley: 'timing', idler_pulley: 'v_belt' };
+
+          const p1 = createPulleySheave({ radius: r1, width: 0.54, grooveType: grooveMap[id], material: MATS.steelDriver });
+          p1.position.set(-2.2, 0, 0);
+          const p2 = createPulleySheave({ radius: r2, width: 0.54, grooveType: grooveMap[id], material: MATS.steelDriven });
+          p2.position.set(2.2, 0, 0);
+
+          // Upper & Lower Belt Spans
+          const topSpan = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.1, 0.38), MATS.beltRubber);
+          topSpan.position.set(0, (r1 + r2) * 0.48, 0);
+          topSpan.rotation.z = Math.atan2(r2 - r1, 4.4);
+
+          const botSpan = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.1, 0.38), MATS.beltRubber);
+          botSpan.position.set(0, -(r1 + r2) * 0.48, 0);
+          botSpan.rotation.z = -Math.atan2(r2 - r1, 4.4);
+
+          mechGroup.add(p1, p2, topSpan, botSpan);
+          activeAnimObjects.push({ obj: p1, axis: 'z', speedRatio: 1.5 }, { obj: p2, axis: 'z', speedRatio: 1.5 / ratio });
+
+          if (id === 'idler_pulley') {
+            const deflection = ((angle - 165) / 80) * 0.65 + 0.15;
+            const idler = createPulleySheave({ radius: 0.48, width: 0.5, grooveType: 'flat_crown', material: MATS.bronze });
+            idler.position.set(-0.3, -(r1 + r2) * 0.45 + deflection, 0);
+            const arm = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.14, 0.14), MATS.darkIron);
+            arm.position.set(-0.8, -(r1 + r2) * 0.45 + deflection + 0.35, 0.32);
+            arm.rotation.z = -0.55;
+            mechGroup.add(idler, arm);
+            activeAnimObjects.push({ obj: idler, axis: 'z', speedRatio: -2.2 });
+
+            addForceArrow(idler.position.clone(), new THREE.Vector3(0, 1, 0), 1.3, 0xef4444);
+            registerCallout(idler.position.clone().add(new THREE.Vector3(0, 0.65, 0)), 'Spring-Loaded Idler', `Increases wrap θ to ${angle}°`);
+          }
+
+          ma = ratio;
+          eff = id === 'timing_pulley' ? 0.98 : id === 'v_belt' ? 0.95 : 0.96;
+          const wrapRad = id === 'v_belt' || id === 'timing_pulley' ? Math.PI : (angle * Math.PI) / 180;
+          const mu = 0.35;
+          const wedgeFactor = id === 'v_belt' ? 1 / Math.sin(((angle / 2) * Math.PI) / 180) : 1;
+          const expFactor = Math.exp(mu * wrapRad * wedgeFactor);
+          const netPull = force / Math.max(0.05, r1 * 0.1);
+          f2 = netPull / Math.max(0.4, expFactor - 1);
+          f1 = netPull + f2;
+          f3 = (f1 + f2) * (id === 'v_belt' ? wedgeFactor * 0.5 : 1);
+          outVal = force * ratio * eff;
+
+          addForceArrow(new THREE.Vector3(0, (r1 + r2) * 0.52, 0.25), new THREE.Vector3(-1, 0, 0), f1 / 220, 0x10b981);
+          addForceArrow(new THREE.Vector3(0, -(r1 + r2) * 0.52, 0.25), new THREE.Vector3(1, 0, 0), f2 / 220, 0xf59e0b);
+
+          if (id === 'v_belt') {
+            registerCallout(new THREE.Vector3(-2.2, r1 + 0.15, 0), `${angle}° V-Groove Sheave`, `Wedge multiplies friction by ${wedgeFactor.toFixed(2)}×`);
+          } else if (id === 'flat_belt') {
+            registerCallout(new THREE.Vector3(2.2, r2 + 0.15, 0), 'Crowned Drum Profile', 'Convex center self-centers flat belt');
+          } else if (id === 'timing_pulley') {
+            registerCallout(new THREE.Vector3(-2.2, r1 + 0.2, 0.3), 'Synchronous Tooth Cogs', '0% slip positive phase lock');
+          }
+        }
+      }
+
+      // Update Telemetry Readouts
+      document.getElementById('hud-ratio-badge').textContent = `MA: ${ma.toFixed(2)}×`;
+      document.getElementById('tel-ma').textContent = `${ma.toFixed(2)} : 1`;
+      document.getElementById('tel-eff').textContent = `${(eff * 100).toFixed(1)}%`;
+
+      document.getElementById('tel-f1-label').innerHTML = f1Label;
+      document.getElementById('tel-f1').textContent = `${f1.toFixed(1)}${f1Unit}`;
+
+      document.getElementById('tel-f2-label').innerHTML = f2Label;
+      document.getElementById('tel-f2').textContent = `${f2.toFixed(1)}${f2Unit}`;
+
+      document.getElementById('tel-f3-label').innerHTML = f3Label;
+      document.getElementById('tel-f3').textContent = `${f3.toFixed(1)}${f3Unit}`;
+
+      document.getElementById('tel-out-label').innerHTML = outLabel;
+      document.getElementById('tel-out').textContent = `${outVal.toFixed(1)}${outUnit}`;
+
+      rebuildCalloutDOM();
+    }
+
+    // =========================================================================
+    // 5. 3D PROJECTED HTML CALLOUT LABELS
+    // =========================================================================
+    function rebuildCalloutDOM() {
+      calloutLayer.innerHTML = '';
+      if (!state.overlays.callouts) return;
+
+      calloutAnchors.forEach((anchor, idx) => {
+        const pin = document.createElement('div');
+        pin.className = 'callout-pin';
+        pin.id = `callout-pin-${idx}`;
+        pin.innerHTML = `
+          <div class="flex items-center gap-1.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-sky-400 ring-4 ring-sky-400/25 shrink-0"></span>
+            <div class="callout-badge px-2.5 py-1 rounded-lg">
+              <div class="text-[10px] font-bold text-sky-300 leading-tight">${anchor.title}</div>
+              <div class="text-[9px] text-slate-300 leading-tight">${anchor.detail}</div>
+            </div>
+          </div>
+        `;
+        calloutLayer.appendChild(pin);
+      });
+    }
+
+    function updateCalloutPositions() {
+      if (!state.overlays.callouts || !calloutAnchors.length) return;
+      const w = container.clientWidth;
+      const h = container.clientHeight;
+
+      calloutAnchors.forEach((anchor, idx) => {
+        const el = document.getElementById(`callout-pin-${idx}`);
+        if (!el) return;
+        const proj = anchor.pos.clone().project(camera);
+        if (proj.z > 1) {
+          el.style.opacity = '0';
+        } else {
+          const x = (proj.x * 0.5 + 0.5) * w;
+          const y = (-proj.y * 0.5 + 0.5) * h;
+          el.style.left = `${x}px`;
+          el.style.top = `${y}px`;
+          el.style.opacity = x < 10 || x > w - 10 || y < 10 || y > h - 10 ? '0' : '1';
+        }
+      });
+    }
+
+    // =========================================================================
+    // 6. UI CATALOG, PARAMETER BINDINGS & CAMERA CONTROLS
+    // =========================================================================
+    function renderCatalog() {
+      const list = document.getElementById('mechanism-list');
+      list.innerHTML = '';
+      const filtered = MECHANISMS.filter(m => m.category === state.activeCategory);
+
+      filtered.forEach((mech, index) => {
+        const isActive = mech.id === state.activeMechId;
+        const btn = document.createElement('button');
+        btn.onclick = () => selectMechanism(mech.id);
+        btn.className = `shrink-0 lg:shrink text-left px-3 py-2.5 rounded-xl border transition flex flex-col gap-0.5 min-w-[175px] lg:min-w-0 ${
+          isActive
+            ? 'bg-sky-500/15 border-sky-400/70 text-white shadow-md'
+            : 'bg-slate-950/60 border-slate-800/90 text-slate-300 hover:bg-slate-800/70 hover:border-slate-700'
+        }`;
+        btn.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold truncate">${index + 1}. ${mech.name}</span>
+            ${isActive ? '<span class="w-2 h-2 rounded-full bg-sky-400 shrink-0"></span>' : ''}
+          </div>
+          <span class="text-[11px] text-slate-400 line-clamp-1">${mech.short}</span>
+        `;
+        list.appendChild(btn);
+      });
+    }
+
+    function filterCatalog(cat) {
+      state.activeCategory = cat;
+      const gBtn = document.getElementById('cat-gears-btn');
+      const pBtn = document.getElementById('cat-pulleys-btn');
+
+      if (cat === 'gears') {
+        gBtn.className = 'py-1.5 px-2 rounded-lg text-xs font-semibold transition bg-sky-500 text-slate-950 shadow';
+        pBtn.className = 'py-1.5 px-2 rounded-lg text-xs font-semibold transition text-slate-400 hover:text-slate-200';
+      } else {
+        pBtn.className = 'py-1.5 px-2 rounded-lg text-xs font-semibold transition bg-sky-500 text-slate-950 shadow';
+        gBtn.className = 'py-1.5 px-2 rounded-lg text-xs font-semibold transition text-slate-400 hover:text-slate-200';
+      }
+
+      const firstInCat = MECHANISMS.find(m => m.category === cat);
+      if (firstInCat) selectMechanism(firstInCat.id);
+    }
+
+    function selectMechanism(id) {
+      const mech = MECHANISMS.find(m => m.id === id);
+      if (!mech) return;
+      state.activeMechId = id;
+      state.activeCategory = mech.category;
+      state.params = { ...mech.defaults };
+
+      // Update HUD headers
+      document.getElementById('hud-category-badge').textContent = mech.badge;
+      document.getElementById('hud-title').textContent = mech.name;
+      document.getElementById('hud-subtitle').textContent = mech.short;
+      document.getElementById('formula-box').innerHTML = mech.formula;
+
+      // Update Theory / Structural Analysis Tab
+      document.getElementById('theory-purpose').textContent = mech.purpose;
+      document.getElementById('theory-tradeoffs').textContent = mech.tradeoffs;
+      document.getElementById('theory-history').innerHTML = mech.history;
+      const compList = document.getElementById('theory-components');
+      compList.innerHTML = mech.components.map(c => `<li>${c}</li>`).join('');
+
+      // Configure 4 Parameter Sliders
+      const keys = ['force', 'dim1', 'dim2', 'angle'];
+      keys.forEach(k => {
+        const slider = document.getElementById(`slider-${k}`);
+        const [min, max, step] = mech.ranges[k];
+        slider.min = min;
+        slider.max = max;
+        slider.step = step;
+        slider.value = mech.defaults[k];
+        document.getElementById(`lbl-${k}`).textContent = mech.labels[k];
+        document.getElementById(`val-${k}`).textContent = `${mech.defaults[k]}${mech.units[k]}`;
+      });
+
+      renderCatalog();
+      setCameraPreset('overview');
+      rebuildActiveScene();
+    }
+
+    function onParamChange() {
+      const mech = MECHANISMS.find(m => m.id === state.activeMechId);
+      ['force', 'dim1', 'dim2', 'angle'].forEach(k => {
+        const val = parseFloat(document.getElementById(`slider-${k}`).value);
+        state.params[k] = val;
+        document.getElementById(`val-${k}`).textContent = `${val}${mech.units[k]}`;
+      });
+      rebuildActiveScene();
+    }
+
+    function resetParams() {
+      selectMechanism(state.activeMechId);
+    }
+
+    function toggleOverlay(type) {
+      state.overlays[type] = document.getElementById(`toggle-${type}`).checked;
+      rebuildActiveScene();
+    }
+
+    function setCameraPreset(preset) {
+      if (preset === 'overview') {
+        camera.position.set(0, 3.6, 10.2);
+        controls.target.set(0, 0, 0);
+      } else if (preset === 'mesh') {
+        camera.position.set(0.5, 0.9, 4.1);
+        controls.target.set(0, 0, 0);
+      } else if (preset === 'vectors') {
+        camera.position.set(0, 0.2, 9.2);
+        controls.target.set(0, 0, 0);
+      }
+      controls.update();
+    }
+
+    function cycleMobileCamera() {
+      const presets = ['overview', 'mesh', 'vectors'];
+      state.mobileCamIdx = (state.mobileCamIdx + 1) % presets.length;
+      setCameraPreset(presets[state.mobileCamIdx]);
+    }
+
+    // Animation Timeline Controls
+    function togglePlay() {
+      state.playing = !state.playing;
+      document.getElementById('play-icon').textContent = state.playing ? '⏸' : '▶';
+      document.getElementById('play-label').textContent = state.playing ? 'Pause' : 'Play';
+    }
+
+    function stepSimulation() {
+      state.playing = false;
+      document.getElementById('play-icon').textContent = '▶';
+      document.getElementById('play-label').textContent = 'Play';
+      advanceKinematics(0.18);
+    }
+
+    function toggleReverse() {
+      state.reversed = !state.reversed;
+      document.getElementById('dir-label').textContent = state.reversed ? 'CCW' : 'CW';
+    }
+
+    function updateSpeed(val) {
+      state.speed = parseFloat(val);
+      document.getElementById('sim-speed-val').textContent = `${state.speed.toFixed(1)}×`;
+    }
+
+    function switchInspectorTab(tab) {
+      const ctrlPanel = document.getElementById('inspector-controls');
+      const theoryPanel = document.getElementById('inspector-theory');
+      const ctrlBtn = document.getElementById('tab-controls-btn');
+      const theoryBtn = document.getElementById('tab-theory-btn');
+
+      if (tab === 'controls') {
+        ctrlPanel.classList.remove('hidden');
+        theoryPanel.classList.add('hidden');
+        ctrlBtn.className = 'py-1.5 px-2 rounded-lg text-xs font-semibold transition bg-slate-800 text-sky-400 border border-slate-700';
+        theoryBtn.className = 'py-1.5 px-2 rounded-lg text-xs font-semibold transition text-slate-400 hover:text-slate-200';
+      } else {
+        ctrlPanel.classList.add('hidden');
+        theoryPanel.classList.remove('hidden');
+        theoryBtn.className = 'py-1.5 px-2 rounded-lg text-xs font-semibold transition bg-slate-800 text-sky-400 border border-slate-700';
+        ctrlBtn.className = 'py-1.5 px-2 rounded-lg text-xs font-semibold transition text-slate-400 hover:text-slate-200';
+      }
+    }
+
+    // Educational Modal Handlers
+    function openEduModal(tab) {
+      const modal = document.getElementById('edu-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      switchModalTab(tab);
+    }
+
+    function closeEduModal() {
+      const modal = document.getElementById('edu-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function switchModalTab(tab) {
+      ['history', 'videos', 'systems'].forEach(t => {
+        const content = document.getElementById(`modal-content-${t}`);
+        const btn = document.getElementById(`modal-tab-${t}`);
+        if (t === tab) {
+          content.classList.remove('hidden');
+          btn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-500 text-slate-950';
+        } else {
+          content.classList.add('hidden');
+          btn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:bg-slate-800';
+        }
+      });
+    }
+
+    // =========================================================================
+    // 7. MAIN ANIMATION LOOP
+    // =========================================================================
+    function advanceKinematics(dt) {
+      const dir = state.reversed ? -1 : 1;
+      state.simTime += dt * state.speed * dir;
+      const baseOmega = 1.15;
+
+      activeAnimObjects.forEach(item => {
+        if (item.oscillating && item.axis === 'z') {
+          item.obj.rotation.z = Math.sin(state.simTime * 1.4) * 1.35;
+        } else if (item.axis === 'rack_x') {
+          item.obj.position.x = -Math.sin(state.simTime * 1.4) * 1.35 * (item.r1 || 1);
+        } else if (item.axis === 'bob_y') {
+          item.obj.position.y = Math.sin(state.simTime * 1.4) * (item.amp || 0.4);
+        } else if (item.axis === 'x') {
+          item.obj.rotation.x = state.simTime * baseOmega * item.speedRatio;
+        } else if (item.axis === 'y') {
+          item.obj.rotation.y = state.simTime * baseOmega * item.speedRatio;
+        } else if (item.axis === 'z') {
+          item.obj.rotation.z = state.simTime * baseOmega * item.speedRatio;
+        }
+      });
+    }
+
+    let lastFrameTime = performance.now();
+    function animate(now) {
+      requestAnimationFrame(animate);
+      const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
+      lastFrameTime = now;
+
+      if (state.playing) {
+        advanceKinematics(dt);
+      }
+
+      controls.update();
+      updateCalloutPositions();
+      renderer.render(scene, camera);
+    }
+
+    window.onload = function () {
+      initThree();
+      selectMechanism('spur');
+      animate(performance.now());
+    };
+  </script>
+</body>
+</html>
